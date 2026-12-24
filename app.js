@@ -94,9 +94,11 @@
   }
 
   // --- новинки ---
-  let cur = null, list = [], at = 0, timer = 0;
+  let cur = null, list = [], at = 0, timer = 0, openedAt = 0, pending = false;
+  // Другий дотик швидкого подвійного тицяння не повинен натиснути те, що щойно з'явилось під пальцем.
+  const early = function () { return Date.now() - openedAt < 500; };
   function open(g, items) {
-    cur = g; list = items; at = 0;
+    cur = g; list = items; at = 0; openedAt = Date.now();
     $('news').style.setProperty('--c', g.color);
     $('news').hidden = false;
     show(true);
@@ -120,9 +122,21 @@
     }, 2600);
   }
   function step(d) { if (!cur || !list[at + d]) return; at += d; show(false); }
-  function close() { clearTimeout(timer); hush(); cur = null; $('news').hidden = true; render(); }
+  function close() { clearTimeout(timer); hush(); cur = null; $('news').hidden = true; if (pending) location.reload(); else render(); }
 
+  // Без інтернету відкриється лише гра, яку вже колись відкривали: решта картка хитає головою.
   function launch(g) {
+    if (navigator.onLine !== false || !window.caches) { drive(g); return; }
+    caches.match(new URL('../' + g.id + '/', location.href).href).then(function (r) { if (r) drive(g); else shake(g); }, function () { drive(g); });
+  }
+  function shake(g) {
+    const el = cur ? $('slide') : $('games').children[GAMES.indexOf(g)];
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    if (cur) $('caption').textContent = '📶 Потрібен інтернет';
+  }
+  function drive(g) {
     clearTimeout(timer);
     if ($('go')) return;
     const go = document.createElement('div');
@@ -130,15 +144,19 @@
     go.style.setProperty('--c', g.color);
     go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
     document.body.appendChild(go);
-    say([g.name]);
-    setTimeout(function () { location.href = '../' + g.id + '/'; }, 1100);
+    // Даємо договорити назву, але довго не чекаємо.
+    const t0 = Date.now();
+    let left = false;
+    const leave = function () { if (left) return; left = true; location.href = '../' + g.id + '/'; };
+    say([g.name], function () { setTimeout(leave, Math.max(0, 1100 - (Date.now() - t0))); });
+    setTimeout(leave, 2300);
   }
 
-  $('play').addEventListener('click', function () { const g = cur; if (g) launch(g); });
-  $('close').addEventListener('click', close);
-  $('next').addEventListener('click', function () { step(1); });
+  $('play').addEventListener('click', function () { const g = cur; if (g && !early()) launch(g); });
+  $('close').addEventListener('click', function () { if (!early()) close(); });
+  $('next').addEventListener('click', function () { if (!early()) step(1); });
   $('prev').addEventListener('click', function () { step(-1); });
-  $('slide').addEventListener('click', function () { step(1); });
+  $('slide').addEventListener('click', function () { if (!early()) step(1); });
   function sound() { $('sound').textContent = muted ? '🔇' : '🔊'; }
   $('sound').addEventListener('click', function () {
     muted = !muted;
@@ -152,6 +170,7 @@
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); clearTimeout(timer); } });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }); // щипком не масштабуємо
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   // Повернення кнопкою «назад» показує сторінку з пам'яті: прибираємо заставку, оновлюємо рівні.
   window.addEventListener('pageshow', function (e) {
@@ -167,7 +186,8 @@
     const had = !!navigator.serviceWorker.controller;
     let done = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!had || done || cur || $('go')) return; // посеред перегляду не смикаємо
+      if (!had || done || $('go')) return;
+      if (cur) { pending = true; return; } // посеред перегляду не смикаємо, оновимось після закриття
       done = true;
       location.reload();
     });

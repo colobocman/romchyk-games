@@ -65,6 +65,15 @@
       .game .name { font-size: clamp(17px, 4.8vw, 30px); }
       #slide { width: 100%; }
     }
+    .shake { animation: shake .5s !important; }
+    @keyframes shake { 20%, 60% { transform: translateX(-12px); } 40%, 80% { transform: translateX(12px); } }
+    @media (orientation: portrait) and (max-height: 640px) {
+      main { gap: 20px; }
+      #games { gap: 20px 14px; }
+      .game img { aspect-ratio: 3 / 2; }
+      .game .name { min-height: 2.1em; padding-top: 4px; }
+      .level { top: auto; bottom: calc(2.1em + 26px); }
+    }
     @media (orientation: landscape) and (min-height: 640px) {
       #games { grid-template-columns: repeat(2, 1fr); gap: 30px 34px; width: min(94vw, calc((100vh - 330px) * 1.75)); }
       .game img { aspect-ratio: 16 / 9; }
