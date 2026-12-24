@@ -1,0 +1,42 @@
+const CACHE = 'rm-v1';
+const FILES = [
+  './', './index.html', './news.js', './app.js', './voice.js', './manifest.json', './icon.svg',
+  './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
+  './pics/farm-count.jpg', './pics/farm-gift.jpg', './pics/farm-parade.jpg', './pics/farm.jpg', './pics/game-balloon.jpg', './pics/game-choose.jpg', './pics/game-salute.jpg', './pics/game.jpg', './pics/racing-dogs.jpg', './pics/racing-gift.jpg', './pics/racing-ramp.jpg', './pics/racing-train.jpg', './pics/racing.jpg', './pics/road-castle.jpg', './pics/road-peak.jpg', './pics/road-van.jpg', './pics/road-word.jpg', './pics/road.jpg'
+];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(function (cache) { return cache.addAll(FILES.map(function (f) {
+        return new Request(f, { cache: 'reload' }); // повз HTTP-кеш, інакше в нову версію потрапляють старі файли
+      })); })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+// Сусідні ігри живуть на тій самій адресі, тож чистимо лише свої старі кеші.
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k.indexOf('rm-') === 0 && k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener('fetch', function (e) {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(function (cached) {
+      if (cached) return cached;
+      return fetch(e.request).then(function (res) {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(e.request, copy); });
+        }
+        return res;
+      });
+    })
+  );
+});

@@ -1,0 +1,2 @@
+{ "name": "Ігри Ромчика", "short_name": "Ігри", "lang": "uk", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#4fb8f5", "theme_color": "#4fb8f5",
+  "icons": [ { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" } ] }
