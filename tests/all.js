@@ -5,7 +5,7 @@ require('../news.js'); require('../voice.js');
 let bad = 0, n = 0;
 const check = (name, ok) => { n++; if (!ok) { bad++; console.log('FAIL:', name); } };
 const sw = read('sw.js'), ids = [];
-check('чотири гри', window.GAMES.length === 4);
+check('п\'ять ігор: сітку в index.html розраховано саме на них', window.GAMES.length === 5);
 window.GAMES.forEach((g) => {
   check(g.id + ': назву озвучено', window.VOICE[g.name]);
   [g.pic].concat(g.news.map((x) => x.pic)).forEach((p) => { check('кадр ' + p, fs.existsSync(at('pics/' + p + '.jpg'))); check('у кеші ' + p, sw.includes("'./pics/" + p + ".jpg'")); });

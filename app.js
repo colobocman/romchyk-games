@@ -142,7 +142,7 @@
     const go = document.createElement('div');
     go.id = 'go';
     go.style.setProperty('--c', g.color);
-    go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
+    go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒', 'romchyk-train': '🚂' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
     document.body.appendChild(go);
     // Даємо договорити назву, але довго не чекаємо.
     const t0 = Date.now();

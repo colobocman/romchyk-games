@@ -2,6 +2,13 @@
    id — будь-що унікальне, pic — кадр у pics/, text — короткий підпис (він же ключ запису голосу).
    Дитина бачить «НОВЕ», доки не перегляне запис. Потім підніми CACHE у sw.js. */
 window.GAMES = [
+  { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train',
+    level: function (get) { return JSON.parse(get('rt_progress')).level; },
+    news: [
+      { id: 'train-new', pic: 'train', text: 'Нова гра!' },
+      { id: 'train-build', pic: 'train-build', text: 'Збери потяг і перемкни стрілки!' },
+      { id: 'train-cargo', pic: 'train-cargo', text: 'Довези вантаж до станції!' }
+    ] },
   { id: 'romchyk-road', name: 'Намалюй дорогу!', color: '#1e88e5', pic: 'road',
     level: function (get) { return JSON.parse(get('rb_progress')).level; },
     news: [
@@ -18,9 +25,12 @@ window.GAMES = [
       { id: 'game-choose', pic: 'game-choose', text: 'Вибери, чим поїдеш далі!' },
       { id: 'game-salute', pic: 'game-salute', text: 'Салют на фініші!' }
     ] },
-  { id: 'romchyk-racing', name: 'Гонщик!', color: '#fb8c00', pic: 'racing-train',
+  { id: 'romchyk-racing', name: 'Гонщик!', color: '#fb8c00', pic: 'racing-space',
     level: function (get) { return JSON.parse(get('rg_progress')).races; },
     news: [
+      { id: 'racing-winter', pic: 'racing-winter', text: 'Зимова траса!' },
+      { id: 'racing-night', pic: 'racing-night', text: 'Нічна траса!' },
+      { id: 'racing-space', pic: 'racing-space', text: 'Космічна траса!' },
       { id: 'racing-gift', pic: 'racing-gift', text: 'Машина в подарунок!' },
       { id: 'racing-train', pic: 'racing-train', text: 'Великий потяг перед капотом!' },
       { id: 'racing-air', pic: 'racing', text: 'Трампліни й зірочки!' },
