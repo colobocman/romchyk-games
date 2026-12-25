@@ -40,6 +40,15 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .gift { position: absolute; right: 4px; top: 4px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.88); font-size: 25px; line-height: 46px; padding: 0; box-shadow: 0 3px 6px rgba(0,0,0,.2); }
     #sound { position: fixed; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.88); font-size: 24px; padding: 0; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    /* попередні версії */
+    #oldBtn { position: fixed; z-index: 3; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); height: 50px; border-radius: 25px; background: rgba(255,255,255,.88); color: #455a64; font-size: 15px; padding: 0 14px; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    #old { position: fixed; inset: 0; z-index: 4; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #546e7a; color: #fff; text-align: center; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); animation: fade .25s; }
+    #old h2 { font-size: clamp(22px, 5.4vmin, 40px); line-height: 50px; padding: 0 60px; }
+    #oldClose { position: fixed; right: max(10px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 24px; padding: 0; z-index: 2; }
+    #oldGames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 900px; margin: 14px auto 0; }
+    .old { position: relative; padding: 0 0 10px; border-radius: 18px; background: #eceff1; color: #263238; border-bottom: 7px solid var(--c); font-size: clamp(15px, 2.2vw, 22px); line-height: 1.1; }
+    .old img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px 18px 0 0; margin-bottom: 9px; filter: saturate(.75); }
+    @media (orientation: portrait) { #oldGames { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     /* новинки */
     #news { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; background: var(--c);
       padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); animation: fade .25s; }
@@ -103,10 +112,16 @@
     </div>
   </div>
   <button id="sound" aria-label="Звук">🔊</button>
+  <button id="oldBtn" hidden>🕰️ Старі ігри</button>
   <main>
     <h1>Ігри Ромчика</h1>
     <div id="games"></div>
   </main>
+  <div id="old" hidden>
+    <button id="oldClose" aria-label="Закрити">✕</button>
+    <h2>Попередні версії</h2>
+    <div id="oldGames"></div>
+  </div>
   <div id="news" hidden>
     <button id="close" aria-label="Закрити">✕</button>
     <div id="slide"><img alt=""><div id="dots"></div></div>

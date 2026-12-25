@@ -1,6 +1,7 @@
 /* Ігри й новинки. Після кожного оновлення гри додай новий запис ПЕРШИМ у її news:
    id — будь-що унікальне, pic — кадр у pics/, text — короткий підпис (він же ключ запису голосу).
-   Дитина бачить «НОВЕ», доки не перегляне запис. Потім підніми CACHE у sw.js. */
+   Дитина бачить «НОВЕ», доки не перегляне запис. Потім підніми CACHE у sw.js.
+   old — попередня версія гри: path від теки гри, level читає її старе збереження, pic — її кадр (якщо інший). */
 window.GAMES = [
   // Живе в теці цього ж репозиторію, тож має path. say — що каже голос, доки назву не начитано.
   { id: 'romchyk-crane', path: 'crane/', name: 'Кран-будівельник!', say: 'Збудуй!', color: '#f9a825', pic: 'crane',
@@ -12,6 +13,7 @@ window.GAMES = [
     ] },
   { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train',
     level: function (get) { return JSON.parse(get('rt_progress')).level; },
+    old: { path: 'v1/', pic: 'train', level: function (get) { return JSON.parse(get('rt_progress')).level; } },
     news: [
       { id: 'train-new', pic: 'train', text: 'Нова гра!' },
       { id: 'train-build', pic: 'train-build', text: 'Збери потяг і перемкни стрілки!' },
@@ -19,6 +21,7 @@ window.GAMES = [
     ] },
   { id: 'romchyk-road', name: 'Намалюй дорогу!', color: '#1e88e5', pic: 'road',
     level: function (get) { return JSON.parse(get('rb_progress')).level; },
+    old: { path: 'v1/', pic: 'road', level: function (get) { return JSON.parse(get('rb_progress')).level; } },
     news: [
       { id: 'road-castle', pic: 'road-castle', text: 'Збудуй замок і потяг!' },
       { id: 'road-van', pic: 'road-van', text: 'Розвези посилки за літерою!' },
@@ -27,6 +30,7 @@ window.GAMES = [
     ] },
   { id: 'romchyk-game', name: 'Великі перегони!', color: '#e53935', pic: 'game-choose',
     level: function (get) { return +get('romchyk-level'); },
+    old: { path: 'v1/', pic: 'game-choose', level: function (get) { return +get('romchyk-level'); } },
     news: [
       { id: 'game-voice', pic: 'game', text: 'Новий голос!' },
       { id: 'game-balloon', pic: 'game-balloon', text: 'Торкнись кульки — і машина стрибне!' },
@@ -35,6 +39,7 @@ window.GAMES = [
     ] },
   { id: 'romchyk-racing', name: 'Гонщик!', color: '#fb8c00', pic: 'racing-space',
     level: function (get) { return JSON.parse(get('rg_progress')).races; },
+    old: { path: 'v1/', pic: 'racing-space', level: function (get) { return JSON.parse(get('rg_progress')).races; } },
     news: [
       { id: 'racing-winter', pic: 'racing-winter', text: 'Зимова траса!' },
       { id: 'racing-night', pic: 'racing-night', text: 'Нічна траса!' },
@@ -46,6 +51,7 @@ window.GAMES = [
     ] },
   { id: 'romchyk-farm', name: 'Весела ферма!', color: '#43a047', pic: 'farm-parade',
     level: function (get) { return +get('rf_vehicle'); },
+    old: { path: 'v1/', pic: 'farm-parade', level: function (get) { return +get('rf_vehicle'); } },
     news: [
       { id: 'farm-voice', pic: 'farm', text: 'Новий голос!' },
       { id: 'farm-gift', pic: 'farm-gift', text: 'Нова техніка із сараю!' },

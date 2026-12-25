@@ -93,6 +93,34 @@
     });
   }
 
+  // --- попередні версії: g.old = { path, level } у news.js ---
+  // Окремий екран, щоб головне меню лишалося простим: шість нових ігор.
+  const OLD = GAMES.filter(function (g) { return g.old; });
+  function renderOld() {
+    const box = $('oldGames');
+    box.textContent = '';
+    OLD.forEach(function (g) {
+      const b = document.createElement('button'), img = new Image(), name = document.createElement('span'), lv = level(g.old);
+      b.className = 'old';
+      b.style.setProperty('--c', g.color);
+      b.setAttribute('aria-label', g.name + ' Попередня версія.');
+      img.src = 'pics/' + (g.old.pic || g.pic) + '.jpg';
+      img.alt = '';
+      name.textContent = g.name;
+      b.appendChild(img); b.appendChild(name);
+      if (lv > 1) { const l = document.createElement('span'); l.className = 'level'; l.textContent = '⭐ ' + lv; b.appendChild(l); }
+      b.addEventListener('click', function () {
+        if (Date.now() - openedAt < 500) return;
+        wake();
+        launch({ id: g.id, name: g.name, say: g.say, color: g.color, path: home(g) + g.old.path, card: b });
+      });
+      box.appendChild(b);
+    });
+  }
+  $('oldBtn').hidden = !OLD.length;
+  $('oldBtn').addEventListener('click', function () { openedAt = Date.now(); renderOld(); $('old').hidden = false; });
+  $('oldClose').addEventListener('click', function () { $('old').hidden = true; if (pending) location.reload(); });
+
   // --- новинки ---
   let cur = null, list = [], at = 0, timer = 0, openedAt = 0, pending = false;
   // Другий дотик швидкого подвійного тицяння не повинен натиснути те, що щойно з'явилось під пальцем.
@@ -131,7 +159,7 @@
     caches.match(new URL(home(g), location.href).href).then(function (r) { if (r) drive(g); else shake(g); }, function () { drive(g); });
   }
   function shake(g) {
-    const el = cur ? $('slide') : $('games').children[GAMES.indexOf(g)];
+    const el = g.card || (cur ? $('slide') : $('games').children[GAMES.indexOf(g)]);
     el.classList.remove('shake');
     void el.offsetWidth;
     el.classList.add('shake');
@@ -167,7 +195,7 @@
   });
   window.addEventListener('pointerdown', wake, true);
   document.addEventListener('keydown', function (e) {
-    if (!cur) return;
+    if (!cur) { if (e.key === 'Escape') $('old').hidden = true; return; }
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); clearTimeout(timer); } });
@@ -188,7 +216,7 @@
     let done = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!had || done || $('go')) return;
-      if (cur) { pending = true; return; } // посеред перегляду не смикаємо, оновимось після закриття
+      if (cur || !$('old').hidden) { pending = true; return; } // посеред перегляду не смикаємо, оновимось після закриття
       done = true;
       location.reload();
     });

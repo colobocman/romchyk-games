@@ -1,4 +1,4 @@
-const CACHE = 'rm-v4';
+const CACHE = 'rm-v5';
 const FILES = [
   './', './index.html', './news.js', './app.js', './voice.js', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
