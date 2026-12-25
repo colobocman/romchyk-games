@@ -1,4 +1,4 @@
-// Малюнки: блоки, дахи, крани, тло.
+// Малюнки: вантажі, крани, техніка, будинки міста. Одиниця — 1/50 метра.
 (function (root) {
   'use strict';
   const art = {};
@@ -21,63 +21,143 @@
   art.pic = function (str, x, y, size) { c.font = size + 'px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(str, x, y); };
   function eyes(x, y, r, look) { [-1, 1].forEach(function (k) { dot(x + k * r * 1.15, y, r, '#fff'); dot(x + k * r * 1.15 + look[0] * r * 0.4, y + look[1] * r * 0.4, r * 0.5, '#1d3557'); }); }
 
-  // Блок: (x, y) — середина. who — хто живе у вікні замість літери.
-  art.block = function (b, x, y, w, h, style, who) {
-    box(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, style === 'rocket' ? 4 : 9, b.color, 'rgba(0,0,0,.25)', 3);
-    box(x - w / 2 + 6, y - h / 2 + 5, w - 12, h * 0.16, 5, 'rgba(255,255,255,.35)');
-    const r = h * 0.36;
-    if (style === 'castle') { [-1, 1].forEach(function (k) { [-0.22, 0.24].forEach(function (q) { box(x + k * w * 0.37 - 7, y + h * q - 4, 14, 8, 2, 'rgba(0,0,0,.16)'); }); }); }
-    else if (style === 'rocket') [-1, 1].forEach(function (k) { [-0.28, 0, 0.28].forEach(function (q) { dot(x + k * (w / 2 - 10), y + h * q, 3, 'rgba(0,0,0,.28)'); }); });
-    else [-1, 1].forEach(function (k) { dot(x + k * (w / 2 - 12), y, 5, 'rgba(255,255,255,.45)'); });
-    if (who) { dot(x, y + 1, r + 3, '#fff'); dot(x, y + 1, r, '#fff3b0'); art.pic(who, x, y + 3, r * 1.6); return; }
-    if (b.text) { dot(x, y + 1, r + 2, '#fff'); art.text(b.text, x, y + 4, b.text.length > 1 ? r * 1.35 : r * 1.6, '#263238'); }
-    else { dot(x, y + 1, r * 0.8, 'rgba(255,255,255,.55)'); }
+  art.star = function (x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); };
+
+  const shade = 'rgba(0,0,0,.22)';
+  // Вантажі: середина в (0, 0), w × h в одиницях малюнка (50 на метр).
+  function panel(w, h, color, r) {
+    box(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, r, color, shade, 3);
+    box(-w / 2 + 6, -h / 2 + 5, w - 12, h * 0.14, 4, 'rgba(255,255,255,.35)');
+  }
+  function label(str, h) {
+    const r = h * 0.37;
+    if (str.length > 1) { box(-r * 1.35, -r, r * 2.7, r * 2, r * 0.7, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
+    else { dot(0, 0, r, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
+  }
+  art.item = function (it, w, h, t) {
+    if (it.kind === 'ball') { // куля-руйнівник із хитрим личком
+      dot(0, 0, w / 2, '#37474f'); dot(-w * 0.12, -w * 0.14, w * 0.3, '#546e7a'); dot(-w * 0.18, -w * 0.22, w * 0.1, '#90a4ae');
+      eyes(0, -2, 8, [0, 0.6]);
+      line([[-17, -15], [-4, -9]], '#ffca28', 4); line([[17, -15], [4, -9]], '#ffca28', 4);
+      c.beginPath(); c.arc(0, 9, 9, 0.2, 2.94); c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke();
+      return;
+    }
+    if (it.kind === 'roof') {
+      box(w * 0.2, -h * 0.42, 15, h * 0.5, 3, '#8d6e63');
+      poly([[-w / 2, h / 2], [0, -h / 2], [w / 2, h / 2]], '#e57373', '#b0413e');
+      dot(0, h * 0.14, h * 0.17, '#fff3b0'); return;
+    }
+    if (it.kind === 'beam') { // сталева балка з поділками
+      const n = it.num, u = w / n;
+      box(-w / 2 + 1, -h / 2, w - 2, h, 4, it.color, shade, 3);
+      box(-w / 2 + 4, -h * 0.2, w - 8, h * 0.4, 2, 'rgba(0,0,0,.13)');
+      for (let i = 1; i < n; i++) line([[-w / 2 + i * u, -h / 2 + 3], [-w / 2 + i * u, h / 2 - 3]], 'rgba(255,255,255,.75)', 3);
+      const z = Math.min(1.9, 1 / (it.sc || 1)); // на складі балка зменшена, а число ні
+      dot(0, 0, h * 0.52 * z, '#fff'); art.text(it.label, 0, 2, h * 0.86 * z, '#263238'); return;
+    }
+    if (it.kind === 'crate') { // контейнер із ребрами
+      panel(w, h, it.color, 6);
+      for (let x = -w / 2 + 11; x < w / 2 - 6; x += 9) line([[x, -h * 0.36], [x, h * 0.4]], 'rgba(0,0,0,.12)', 3);
+      if (it.pic) { box(-w * 0.38, -h * 0.38, w * 0.76, h * 0.76, 7, '#fff'); art.pic(it.pic, 0, 3, h * 0.6); } else label(it.label, h);
+      return;
+    }
+    if (it.kind === 'block') { // поверх будинку: вікна обабіч числа
+      panel(w, h, it.color, 5);
+      const side = w / 2 - h * 0.55;
+      if (side > 12) [-1, 1].forEach(function (k) { const x = k * (h * 0.52 + side / 2); box(x - 8, -11, 16, 22, 3, '#fff3b0', shade, 2); });
+      label(it.label, h); return;
+    }
+    panel(w, h, it.color, 9); label(it.label, h);
   };
-  // Порожнє місце: сюди ставити.
-  art.ghost = function (x, y, w, h, color, text, k) {
-    c.save(); c.translate(x, y); c.scale(k, k);
-    rr(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 9); c.fillStyle = 'rgba(255,255,255,.6)'; c.fill();
-    c.setLineDash([10, 8]); c.strokeStyle = color; c.lineWidth = 5; c.stroke(); c.setLineDash([]);
-    if (text) art.text(text, 0, 3, h * 0.55, 'rgba(55,71,79,.6)');
+  art.steelBase = function (nums) { // підмурок із двома першими числами
+    [[1.75, 0, '#78909c'], [1.5, 1, '#90a4ae']].forEach(function (r, i) {
+      box(-r[0] * 50, -50 - r[1] * 50, r[0] * 100, 50, 4, r[2], shade, 3);
+      [-1, 1].forEach(function (k) { [0.42, 0.72].forEach(function (q) { dot(k * r[0] * 50 * q + 0, -25 - r[1] * 50, 4, 'rgba(0,0,0,.18)'); }); });
+      c.save(); c.translate(0, -25 - r[1] * 50); label(String(nums[i]), 50); c.restore();
+    });
+  };
+  art.board = function (x, y, w, h) {
+    box(x - w / 2 + 4, y - h / 2 + 6, w, h, 18, 'rgba(0,0,0,.14)');
+    box(x - w / 2, y - h / 2, w, h, 18, '#fff', '#ffb300', 6);
+  };
+  art.truckBack = function () { box(-120, -112, 240, 66, 4, 'rgba(0,0,0,.28)'); };
+  art.truckFront = function (spin, sag) {
+    c.save(); c.translate(0, sag);
+    box(-122, -54, 244, 14, 4, '#455a64');
+    box(-122, -92, 9, 46, 3, '#1565c0'); box(113, -92, 9, 46, 3, '#1565c0');
+    box(-118, -58, 236, 13, 4, '#1e88e5', '#1565c0', 3);
+    box(122, -110, 62, 72, 12, '#1e88e5', '#1565c0', 3); box(140, -101, 38, 30, 6, '#bde0fe');
+    eyes(159, -87, 7, [0.6, 0.2]);
+    dot(182, -50, 6, '#ffe066');
     c.restore();
+    [-85, -45, 150].forEach(function (x) { wheel(x, -20, 20, spin); });
+  };
+  function wheel(x, y, r, spin) {
+    dot(x, y, r, '#263238'); dot(x, y, r * 0.55, '#b0bec5');
+    for (let i = 0; i < 3; i++) { const a = spin + i * 2.094; line([[x, y], [x + Math.cos(a) * r * 0.48, y + Math.sin(a) * r * 0.48]], '#546e7a', 3); }
+  }
+  // Стіна з числом: k — наскільки вже виросла із землі.
+  art.column = function (num, color, k, shake) {
+    c.save(); c.translate(shake, (1 - k) * 110);
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) box(-36 + q * 24 + 0.5, -105 + r * 26.2, 23, 25.2, 3, color, 'rgba(0,0,0,.2)', 2);
+    box(-29, -80, 58, 48, 12, '#fff', 'rgba(0,0,0,.15)', 3); art.text(String(num), 0, -54, String(num).length > 1 ? 34 : 40, '#263238');
+    c.restore();
+  };
+  art.brick = function (color) { box(-11, -12.5, 22, 25, 3, color, 'rgba(0,0,0,.2)', 2); };
+  art.flatcar = function (n, cell, hints, spin) { // платформи для літер
+    const w = n * cell;
+    box(-w / 2 - 4, -28, w + 8, 14, 4, '#6d4c41', '#4e342e', 3);
+    for (let i = 0; i <= n; i++) box(-w / 2 + i * cell - 3, -47, 6, 22, 2, '#4e342e');
+    for (let i = 0; i < n; i++) { [-0.24, 0.24].forEach(function (q) { wheel(-w / 2 + (i + 0.5 + q) * cell, -9, 9, spin); }); if (hints[i] !== null) { box(-w / 2 + (i + 0.5) * cell - 25, -82, 50, 52, 9, 'rgba(255,255,255,.55)'); art.text(hints[i], -w / 2 + (i + 0.5) * cell, -54, 34, 'rgba(55,71,79,.6)'); } }
+  };
+  art.loco = function (spin) { // носом праворуч
+    box(-46, -92, 44, 66, 8, '#c1121f'); box(-39, -84, 30, 26, 6, '#bde0fe'); eyes(-23, -71, 6, [0.6, 0.2]);
+    box(-14, -64, 74, 40, 12, '#e63946'); box(-52, -98, 56, 10, 5, '#ffd000'); box(34, -88, 15, 28, 4, '#37474f'); box(29, -94, 25, 9, 4, '#ffd000');
+    dot(60, -44, 5, '#ffe066'); poly([[56, -24], [76, -3], [52, -3]], '#90a4ae');
+    wheel(-28, -15, 15, spin); wheel(12, -11, 11, spin); wheel(40, -11, 11, spin);
+  };
+  art.bin = function (x, key, tens, front, hop) {
+    if (!front) { box(x - 62, -104, 124, 100, 4, 'rgba(0,0,0,.28)'); return; }
+    c.save(); c.translate(x, -hop);
+    box(-66, -104, 8, 104, 3, '#37474f'); box(58, -104, 8, 104, 3, '#37474f');
+    box(-64, -40, 128, 40, 5, '#546e7a', '#37474f', 3);
+    if (tens) { box(-40, -37, 80, 34, 9, '#fff'); art.text(key, -15, -18, 30, '#263238'); c.setLineDash([5, 4]); box(4, -32, 22, 24, 5, '#fff8e1', '#fb8c00', 3); c.setLineDash([]); }
+    else { dot(0, -20, 18, '#fff'); art.text(key, 0, -18, 30, '#1d3557'); }
+    c.restore();
+  };
+  art.rack = function (x, y, w, h, rows, flat) {
+    if (flat) { box(x - w / 2, y, w, h, 24, 'rgba(255,255,255,.3)'); return; }
+    [-1, 1].forEach(function (k) { box(x + k * (w / 2) - 5, y, 10, h, 3, '#ef6c00'); });
+    rows.forEach(function (r) { box(x - w / 2 - 6, r, w + 12, 9, 3, '#fb8c00', '#e65100', 2); });
   };
 
-  // Верх будівлі: (x, y) — середина низу, w — ширина, h — висота.
-  art.roof = function (kind, x, y, w, h, t, lit) {
-    c.save(); c.translate(x, y);
-    if (kind === 'house') {
-      box(w * 0.2, -h * 0.95, 18, h * 0.6, 3, '#8d6e63');
-      poly([[-w / 2 - 12, 0], [0, -h], [w / 2 + 12, 0]], '#e57373', '#b0413e');
-      dot(0, -h * 0.38, h * 0.17, '#fff3b0');
-    } else if (kind === 'garage') {
-      box(-w / 2 - 6, -h * 0.4, w + 12, h * 0.4, 6, '#546e7a', '#37474f', 3);
-      box(-20, -h * 0.98, 40, h * 0.62, 8, '#1e88e5', '#fff', 3);
-      art.pic('🚗', 0, -h * 0.66, 25);
-    } else if (kind === 'lighthouse') {
-      box(-w * 0.44, -h * 0.16, w * 0.88, h * 0.16, 4, '#37474f');
-      box(-w * 0.24, -h * 0.68, w * 0.48, h * 0.54, 5, lit ? '#fff176' : '#b0bec5', '#37474f', 4);
-      poly([[-w * 0.32, -h * 0.66], [0, -h], [w * 0.32, -h * 0.66]], '#e53935', '#b71c1c');
-    } else if (kind === 'castle') {
-      const n = Math.max(3, Math.round(w / 32) | 1), s = (w + 12) / n;
-      box(-w / 2 - 6, -h * 0.42, w + 12, h * 0.42, 3, '#90a4ae', '#607d8b', 3);
-      for (let i = 0; i < n; i += 2) box(-w / 2 - 6 + i * s, -h * 0.66, s, h * 0.32, 3, '#90a4ae');
-      line([[0, -h * 0.4], [0, -h * 1.02]], '#5d4037', 5);
-      const f = Math.sin(t * 5) * 4;
-      poly([[2, -h * 1.02], [34, -h * 0.9 + f], [2, -h * 0.74]], '#ffca28');
+  // --- моє місто: будівля за номером рівня, низ у (0, 0) ---
+  art.house = function (type, n, t) {
+    const rng = function (k) { return Math.abs(Math.sin(n * 12.9 + k * 78.2) * 43758.5) % 1; }, col = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d', '#4dd0e1'][n * 3 % 7], on = function (k) { return rng(k + 50) > 0.35 ? '#fff3b0' : '#90caf9'; };
+    if (type === 'tower') {
+      const f = 5 + n % 4, w = 92;
+      box(-w / 2, -f * 34 - 22, w, f * 34 + 22, 6, col, shade, 3);
+      for (let i = 0; i < f; i++) for (let q = 0; q < 3; q++) box(-34 + q * 26, -f * 34 - 8 + i * 34, 17, 21, 3, on(i * 3 + q));
+      poly([[-w / 2 - 8, -f * 34 - 20], [0, -f * 34 - 62], [w / 2 + 8, -f * 34 - 20]], '#e57373', '#b0413e');
+      box(-11, -26, 22, 26, 3, '#6d4c41');
+    } else if (type === 'load') {
+      box(-72, -78, 144, 78, 6, col, shade, 3);
+      for (let i = 0; i < 6; i++) box(-78 + i * 26, -92, 26, 24, 5, i % 2 ? '#fff' : '#e53935');
+      box(-60, -56, 60, 36, 4, '#bde0fe', '#fff', 3); art.pic(['🍎', '🧸', '🍩', '⚽', '🎁'][n % 5], -30, -36, 30); box(20, -54, 34, 54, 4, '#6d4c41'); dot(47, -26, 3, '#ffd000');
+    } else if (type === 'smash') { // на розчищеному місці — парк із гойдалкою
+      box(-80, -10, 160, 10, 5, '#66bb6a'); art.pic('🌳', -52, -44, 78); art.pic(n % 4 > 1 ? '⛲' : '🎡', 26, -44, n % 4 > 1 ? 70 : 96); 
+    } else if (type === 'word') {
+      box(-78, -84, 156, 84, 6, '#fff3e0', shade, 3); poly([[-88, -82], [0, -128], [88, -82]], col, shade);
+      dot(0, -98, 15, '#fff'); const a = t * 0.6; line([[0, -98], [Math.cos(a) * 9, -98 + Math.sin(a) * 9]], '#263238', 3); line([[0, -98], [0, -109]], '#263238', 3);
+      [-52, -20, 20, 52].forEach(function (x, i) { box(x - 12, -66, 24, 30, 11, on(i)); }); box(-14, -34, 28, 34, 4, '#6d4c41');
+    } else if (type === 'bridge') {
+      box(-88, -6, 176, 12, 0, '#4fc3f7'); c.beginPath(); c.arc(0, 4, 74, Math.PI, 0); c.strokeStyle = col; c.lineWidth = 9; c.stroke();
+      [-48, -24, 0, 24, 48].forEach(function (x) { line([[x, -28], [x, 4 - Math.sqrt(74 * 74 - x * x)]], col, 4); });
+      box(-90, -30, 180, 11, 3, '#78909c'); const x = (t * 26 + n * 40) % 170 - 85; c.save(); c.translate(x, -42); c.scale(-1, 1); art.pic(['🚗', '🚒', '🚌', '🚜'][n % 4], 0, 0, 28); c.restore();
     } else {
-      c.beginPath(); c.moveTo(-w / 2, 0); c.quadraticCurveTo(-w * 0.42, -h * 0.75, 0, -h * 1.05); c.quadraticCurveTo(w * 0.42, -h * 0.75, w / 2, 0); c.closePath();
-      c.fillStyle = '#e53935'; c.fill(); c.strokeStyle = '#b71c1c'; c.lineWidth = 3; c.stroke();
-      dot(0, -h * 0.4, h * 0.16, '#bde0fe');
+      box(-88, -6, 176, 12, 0, '#4fc3f7'); art.pic('🚢', -24, -34 + Math.sin(t * 1.4 + n) * 3, 82);
+      [[34, 0], [62, 1], [48, 2]].forEach(function (q, i) { box(q[0] - 2, i > 1 ? -52 : -28, 26, 22, 3, ['#e53935', '#43a047', '#1e88e5'][i], shade, 2); });
     }
-    c.restore();
-  };
-  // Підніжжя: (x, y) — земля.
-  art.foot = function (kind, x, y, w, flame, t) {
-    if (kind === 'rocket') {
-      [-1, 1].forEach(function (k) { poly([[x + k * (w / 2 - 3), y - 58], [x + k * (w / 2 + 30), y + 4], [x + k * (w / 2 - 3), y - 8]], '#e53935', '#b71c1c'); });
-      if (flame) { const f = 60 + Math.sin(t * 40) * 16; poly([[x - w * 0.32, y], [x, y + f * 1.7], [x + w * 0.32, y]], '#ff9800'); poly([[x - w * 0.18, y], [x, y + f], [x + w * 0.18, y]], '#ffeb3b'); }
-    } else if (kind === 'lighthouse') { c.beginPath(); c.ellipse(x, y + 4, w * 0.85, 18, 0, 0, 7); c.fillStyle = '#90a4ae'; c.fill(); }
-    else box(x - w / 2 - 12, y - 3, w + 24, 13, 5, '#90a4ae');
   };
 
   function lattice(x1, y1, x2, y2, half, step, color) { // ферма між двома точками, прямі лише по осях

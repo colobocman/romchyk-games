@@ -1,158 +1,177 @@
-// Правила гри без малювання: рівні, блоки, що куди ставити. Перевіряється в Node.
+// Рівні без фізики й малювання: що будуємо, які числа й літери. Перевіряється в Node.
 (function (root) {
   'use strict';
   const core = {};
-  core.THEMES = ['day', 'autumn', 'winter', 'beach', 'night', 'candy'];
-  // Що будуємо: у кожної будівлі своя робота на фініші.
-  core.MISSIONS = ['house', 'garage', 'lighthouse', 'castle', 'rocket'];
+  core.TYPES = ['tower', 'load', 'smash', 'word', 'bridge', 'sort'];
+  core.THEMES = ['day', 'autumn', 'beach', 'night', 'winter', 'candy', 'sunset'];
   core.CRANES = [
-    { id: 'yellow', name: 'Жовтий кран', base: 'tower', body: '#f9a825', cab: '#fb8c00' },
-    { id: 'red', name: 'Червоний автокран', base: 'truck', body: '#e53935', cab: '#b71c1c' },
-    { id: 'green', name: 'Зелений гусеничний кран', base: 'crawler', body: '#43a047', cab: '#1b5e20' },
-    { id: 'blue', name: 'Синій кран на рейках', base: 'rail', body: '#1e88e5', cab: '#0d47a1' },
-    { id: 'orange', name: 'Помаранчевий автокран', base: 'truck', body: '#fb8c00', cab: '#e65100' },
-    { id: 'violet', name: 'Фіолетовий кран', base: 'tower', body: '#8e24aa', cab: '#5e1675' },
-    { id: 'teal', name: 'Бірюзовий гусеничний кран', base: 'crawler', body: '#00acc1', cab: '#00697a' },
-    { id: 'pink', name: 'Рожевий кран на рейках', base: 'rail', body: '#ec407a', cab: '#ad1457' }
+    { name: 'Жовтий кран', base: 'tower', body: '#f9a825', cab: '#fb8c00' },
+    { name: 'Червоний автокран', base: 'truck', body: '#e53935', cab: '#b71c1c' },
+    { name: 'Зелений гусеничний кран', base: 'crawler', body: '#43a047', cab: '#1b5e20' },
+    { name: 'Синій кран на рейках', base: 'rail', body: '#1e88e5', cab: '#0d47a1' },
+    { name: 'Помаранчевий автокран', base: 'truck', body: '#fb8c00', cab: '#e65100' },
+    { name: 'Фіолетовий кран', base: 'tower', body: '#8e24aa', cab: '#5e1675' },
+    { name: 'Бірюзовий гусеничний кран', base: 'crawler', body: '#00acc1', cab: '#00697a' },
+    { name: 'Рожевий кран на рейках', base: 'rail', body: '#ec407a', cab: '#ad1457' }
   ];
-  core.COLORS = [['red', '#e53935'], ['blue', '#1e88e5'], ['green', '#43a047'], ['yellow', '#fbc02d'], ['violet', '#8e24aa']];
-  // Спершу найуживаніші.
-  core.LETTERS = 'ОАМТНРСІКЛПЕВИДУГБЗ'.split('');
-  core.WORDS = [['КІТ', '🐱'], ['ДІМ', '🏠'], ['СИР', '🧀'], ['ЛЕВ', '🦁'], ['ПЕС', '🐶'], ['НІС', '👃'], ['МАМА', '👩'], ['ТАТО', '👨'], ['СОВА', '🦉'], ['ВОДА', '💧'], ['ВОВК', '🐺'], ['СЛОН', '🐘']];
-  core.CARGO = ['🍎', '🎁', '🧸', '🥕', '⚽', '🍉', '🌻', '🍩'];
+  core.COLORS = ['#e53935', '#1e88e5', '#43a047', '#fbc02d', '#8e24aa', '#fb8c00', '#00acc1'];
+  core.WORDS = [
+    ['СОВА', '🦉'], ['МАМА', '👩'], ['СЛОН', '🐘'], ['ТАТО', '👨'], ['ВОДА', '💧'], ['ВОВК', '🐺'],
+    ['ЛІТАК', '✈️'], ['КАВУН', '🍉'], ['ЛИМОН', '🍋'], ['АКУЛА', '🦈'],
+    ['РАКЕТА', '🚀'], ['КОРОВА', '🐄'], ['ДЕРЕВО', '🌳']
+  ];
+  // Ящики в порту: перша літера → речі, назви яких уже начитано.
+  core.PORT = {
+    'К': [['КІТ', '🐱'], ['КИТ', '🐳'], ['КАВУН', '🍉'], ['КОРОВА', '🐄']],
+    'Л': [['ЛЕВ', '🦁'], ['ЛИС', '🦊'], ['ЛІТАК', '✈️'], ['ЛИМОН', '🍋']],
+    'С': [['СИР', '🧀'], ['СОВА', '🦉'], ['СЛОН', '🐘']],
+    'Д': [['ДІМ', '🏠'], ['ДЕРЕВО', '🌳']],
+    'В': [['ВОДА', '💧'], ['ВОВК', '🐺']]
+  };
+  core.LETTERS = 'ОАМТНРСІКЛПЕВИДУ'.split('');
+  core.UNIT = 0.66; // метрів в одній поділці балки
 
-  function rngOf(seed) { let s = (seed + 1) * 48271 % 2147483647; return function () { s = s * 16807 % 2147483647; return s / 2147483647; }; }
+  function rngOf(seed) { let s = (seed + 1) * 48271 % 2147483647; const f = function () { s = s * 16807 % 2147483647; return s / 2147483647; }; f(); return f; }
   core.rngOf = rngOf;
+  const int = function (rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); };
   function shuffled(list, rng) {
     const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  const sumOf = function (a) { return a.reduce(function (s, x) { return s + x; }, 0); };
 
-  // order, color і word — усі блоки одразу; решта — питання на кожен поверх.
-  const KINDS = ['order', 'color', 'letter', 'word', 'count', 'first', 'sum'];
-  core.kindAt = function (n) { return n < KINDS.length ? KINDS[n] : KINDS[(n * 3 + 1) % KINDS.length]; };
-
-  function question(kind, n, rng, used) {
-    const o = {};
-    if (kind === 'letter') {
-      o.pool = core.LETTERS.slice(0, Math.min(core.LETTERS.length, 6 + n));
-      o.key = pick(o.pool);
-    } else if (kind === 'first') {
-      const w = core.WORDS.filter(function (x) { return used.indexOf(x[0][0]) < 0; });
-      const c = w[Math.floor(rng() * w.length)];
-      o.word = c[0]; o.pic = c[1]; o.key = c[0][0];
-      o.pool = core.LETTERS.slice(0, 16);
-    } else {
-      const max = kind === 'count' ? Math.min(9, 4 + Math.floor(n / 4)) : Math.min(10, 5 + Math.floor(n / 6)), from = kind === 'sum' ? 2 : 1;
-      o.pool = [];
-      for (let i = from; i <= max; i++) o.pool.push(String(i));
-      o.key = pick(o.pool);
-      o.num = +o.key;
-      if (kind === 'sum') {
-        if (n > 18 && o.num < 9 && rng() < 0.5) { o.minus = true; o.b = 1 + Math.floor(rng() * Math.min(9 - o.num, 3)); o.a = o.num + o.b; }
-        else { o.a = 1 + Math.floor(rng() * (o.num - 1)); o.b = o.num - o.a; }
-      } else o.pic = core.CARGO[Math.floor(rng() * core.CARGO.length)];
-    }
-    return o;
-    // Два поверхи з тією самою відповіддю поспіль нудні, а коли вже всі були — можна.
-    function pick(pool) { const f = pool.filter(function (x) { return used.indexOf(x) < 0; }), a = f.length ? f : pool; return a[Math.floor(rng() * a.length)]; }
-  }
-
-  core.makeLevel = function (n) {
-    const rng = rngOf(n), kind = core.kindAt(n);
-    const lv = { n: n, kind: kind, theme: core.THEMES[n % core.THEMES.length], crane: core.CRANES[n % core.CRANES.length], mission: core.MISSIONS[n % core.MISSIONS.length], slots: [], cols: 1 };
-    // Слово стоїть у ряд, а ракета й маяк широкими не бувають.
-    if (kind === 'word' && (lv.mission === 'rocket' || lv.mission === 'lighthouse')) lv.mission = n % 2 ? 'castle' : 'house';
-    const floors = Math.min(5, 3 + Math.floor(n / 6)), paint = shuffled(core.COLORS, rng);
-    const color = function (i) { return paint[i % paint.length][1]; };
-    let id = 0;
-    const block = function (text, c) { return { id: id++, key: text, text: text, color: c }; };
-
-    if (kind === 'word') {
-      const w = lv.word = core.WORDS[Math.floor(n / 7) % core.WORDS.length];
-      lv.cols = w[0].length;
-      w[0].split('').forEach(function (l, i) { lv.slots.push({ col: i, row: 0, key: l }); });
-      lv.blocks = w[0].split('').map(function (l, i) { return block(l, color(i)); });
-      if (n >= 14) lv.blocks.push(block(shuffled(core.LETTERS.slice(0, 12).filter(function (l) { return w[0].indexOf(l) < 0; }), rng)[0], color(4))); // зайва літера
-    } else if (kind === 'order') {
-      const step = n >= 20 && n % 3 === 0 ? 2 : 1, span = (floors - 1) * step, from = n < 7 ? 1 : 1 + Math.floor(rng() * (10 - span)), back = n >= 10 && n % 2 === 0;
-      lv.back = back; lv.step = step;
-      for (let i = 0; i < floors; i++) lv.slots.push({ col: 0, row: i, key: String(back ? from + span - i * step : from + i * step) });
-      lv.blocks = lv.slots.map(function (s, i) { return block(s.key, color(i)); });
-    } else if (kind === 'color') {
-      for (let i = 0; i < floors; i++) lv.slots.push({ col: 0, row: i, key: paint[i][0], color: paint[i][1] });
-      lv.blocks = lv.slots.map(function (s) { return { id: id++, key: s.key, text: '', color: s.color }; });
-    } else {
-      const k = n < 4 ? 2 : n < 13 ? 3 : 4, used = [];
-      for (let i = 0; i < floors; i++) {
-        const q = question(kind, n, rng, used);
-        used.push(q.key);
-        const wrong = shuffled(q.pool.filter(function (x) { return x !== q.key; }), rng).slice(0, k - 1), tint = shuffled(paint, rng);
-        delete q.pool;
-        lv.slots.push({ col: 0, row: i, key: q.key, ask: q, pile: shuffled([q.key].concat(wrong), rng).map(function (x, j) { return block(x, tint[j][1]); }) });
-      }
-    }
-    if (lv.blocks) {
-      const sorted = lv.blocks;
-      lv.blocks = shuffled(sorted, rng);
-      if (lv.blocks.every(function (b, i) { return b === sorted[i]; })) lv.blocks.reverse();
-    }
-    lv.rows = lv.cols > 1 ? 1 : lv.slots.length;
-    return lv;
+  // Які з чисел list дають рівно need; null — ніяк.
+  core.subset = function (list, need) {
+    let best = null;
+    (function go(i, left, got) {
+      if (left === 0) { if (!best || got.length < best.length) best = got; return; }
+      if (left < 0 || i >= list.length) return;
+      go(i + 1, left - list[i], got.concat(i));
+      go(i + 1, left, got);
+    })(0, need, []);
+    return best;
   };
 
-  // Хід будови. Хибний блок просто не лягає — програти нема як.
-  core.createRun = function (lv) {
-    const r = { placed: [], roof: false, wrong: 0, streak: 0 };
-    const roof = { id: -1, key: 'roof', roof: true, text: '', color: '#e57373' };
-    const roofSlot = { col: (lv.cols - 1) / 2, row: lv.rows, key: 'roof', roof: true };
-    const done = function (s) { return r.placed.some(function (p) { return p.slot === s; }); };
-    const free = function (b) { return !r.placed.some(function (p) { return p.block === b; }); };
-    // Куди зараз можна ставити: у вежі — наступний поверх, у слові — будь-яке вільне місце.
-    r.open = function () {
-      const left = lv.slots.filter(function (s) { return !done(s); });
-      if (!left.length) return r.roof ? [] : [roofSlot];
-      return lv.kind === 'word' ? left : [left[0]];
-    };
-    r.next = function () { return r.open()[0] || null; };
-    r.pile = function () {
-      const s = r.next();
-      if (!s) return [];
-      if (s.roof) return [roof];
-      return s.pile || lv.blocks.filter(free);
-    };
-    r.answer = function () { const s = r.next(); return s ? r.pile().filter(function (b) { return b.key === s.key; })[0] : null; };
-    // col — над яким стовпчиком відпустили; без нього — перше вільне місце.
-    r.slotAt = function (col) {
-      const o = r.open();
-      if (col === undefined || col === null) return o[0];
-      return o.slice().sort(function (a, b) { return Math.abs(a.col - col) - Math.abs(b.col - col); })[0];
-    };
-    r.drop = function (block, slot) {
-      if (r.open().indexOf(slot) < 0 || r.pile().indexOf(block) < 0) return null;
-      if (block.key !== slot.key) { r.wrong++; r.streak++; return 'wrong'; }
-      r.streak = 0;
-      if (slot.roof) { r.roof = true; return 'roof'; }
-      r.placed.push({ block: block, slot: slot });
-      return 'ok';
-    };
-    return r;
+  // Ряди для вежі: крок і звідки починати. Далі, ніж 50, не йдемо.
+  const ROWS = [[1, 11, 40], [2, 2, 24], [10, 10, 10], [5, 5, 20], [-1, 15, 50], [3, 3, 12], [-2, 20, 40], [4, 4, 12], [-5, 40, 50], [1, 25, 43]];
+
+  const MAKE = {
+    tower: function (rng, d) {
+      const row = ROWS[d % ROWS.length], step = row[0], floors = Math.min(6, 4 + Math.floor(d / 3));
+      let seq;
+      do {
+        let from = int(rng, row[1], row[2]);
+        if (step === 5 || step === -5) from = Math.round(from / 5) * 5;
+        if (step === 2 || step === 4) from = Math.round(from / 2) * 2;
+        seq = Array.from({ length: floors + 2 }, function (_, i) { return from + i * step; });
+        if (step === 10) seq = seq.slice(0, 6);
+      } while (Math.max.apply(null, seq) > 60 || Math.min.apply(null, seq) < 0);
+      const given = seq.slice(0, 2), want = seq.slice(2, 2 + floors), extra = [];
+      // Зайві числа — схожі, але не з ряду.
+      while (want.length + extra.length < 6) {
+        const x = want[int(rng, 0, want.length - 1)] + (Math.abs(step) === 1 ? int(rng, 3, 9) : int(rng, 1, 2) * (rng() < 0.5 ? -1 : 1));
+        if (x > 0 && x <= 60 && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
+      }
+      const wide = [2.7, 2.3, 2.5, 2.0, 2.2, 1.9];
+      return [{
+        given: given, want: want,
+        items: want.map(function (x, i) { return { label: String(x), num: x, w: Math.max(1.6, wide[i % 6] - (d > 2 ? (rng() * 0.5) : 0)), h: 1 }; })
+          .concat(extra.map(function (x) { return { label: String(x), num: x, w: 2.1, h: 1 }; }))
+      }];
+    },
+    load: function (rng, d) {
+      const out = [], tens = d % 3 === 2;
+      for (let k = 0; k < (d ? 3 : 2); k++) {
+        const pool = tens ? [5, 10, 10, 15, 20] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], lo = tens ? 25 : Math.min(20, 8 + d * 2 + k * 2), hi = tens ? 50 : Math.min(30, 12 + d * 3 + k * 2);
+        let parts, need;
+        do { parts = Array.from({ length: d ? 3 : 2 + k % 2 }, function () { return pool[int(rng, 0, pool.length - 1)]; }); need = sumOf(parts); } while (need < lo || need > hi || new Set(parts).size < 2);
+        const all = parts.slice();
+        while (all.length < 6) { const x = pool[int(rng, 0, pool.length - 1)]; if (x !== need && all.filter(function (y) { return y === x; }).length < 2) all.push(x); }
+        out.push({ need: need, items: all.map(function (x) { const s = tens ? 0.9 + x * 0.014 : 0.9 + x * 0.028; return { label: String(x), num: x, w: s, h: s }; }) });
+      }
+      return out;
+    },
+    smash: function (rng, d) {
+      const out = [], used = {};
+      while (out.length < Math.min(6, 4 + Math.floor(d / 2))) {
+        const kind = d < 1 ? 'plus' : d < 2 ? ['plus', 'minus'][out.length % 2] : ['plus', 'minus', 'gap', 'next'][out.length % 4];
+        const q = { kind: kind };
+        if (kind === 'plus') { q.a = int(rng, d ? 5 : 3, 10); q.b = int(rng, 2, 9); q.num = q.a + q.b; q.text = q.a + ' + ' + q.b; }
+        else if (kind === 'minus') { q.a = int(rng, 7, d > 3 ? 20 : 10); q.b = int(rng, 2, Math.min(9, q.a - 1)); q.num = q.a - q.b; q.text = q.a + ' − ' + q.b; }
+        else if (kind === 'gap') { q.a = int(rng, 3, 10); q.num = int(rng, 2, 9); q.text = q.a + ' + ? = ' + (q.a + q.num); }
+        else { const s = [1, 2, 5, 10][int(rng, 0, 3)], f = int(rng, 1, 5) * (s === 1 ? 7 : s); q.num = f + s * 3; q.text = f + ', ' + (f + s) + ', ' + (f + s * 2) + ', ?'; }
+        if (used[q.text] || (!d && q.num > 15)) continue;
+        used[q.text] = 1;
+        const near = shuffled([-3, -2, -1, 1, 2, 3, 10], rng).map(function (x) { return q.num + x; }).filter(function (x) { return x > 0; }).slice(0, d > 1 ? 3 : 2);
+        q.cols = shuffled([q.num].concat(near), rng);
+        q.items = [];
+        out.push(q);
+      }
+      return out;
+    },
+    word: function (rng, d, n) {
+      const len = d < 1 ? 4 : d < 2 ? 5 : [6, 5, 4][d % 3], list = core.WORDS.filter(function (w) { return w[0].length === len; }), at = d < 1 ? 0 : d;
+      return [0, 1].map(function (k) {
+        const w = list[(at + k) % list.length], extra = shuffled(core.LETTERS.filter(function (l) { return w[0].indexOf(l) < 0; }), rng).slice(0, 6 - w[0].length);
+        return { word: w[0], pic: w[1], open: d < 1 ? 1 : 0, items: w[0].split('').concat(extra).map(function (l) { return { label: l, w: 1.04, h: 1.04 }; }) };
+      });
+    },
+    bridge: function (rng, d) {
+      const out = [];
+      for (let k = 0; k < 3; k++) {
+        const need = Math.min(10, 5 + Math.min(3, d) + k), count = need > 6 && d ? 3 : 2;
+        let parts;
+        do { parts = []; let left = need; for (let i = 0; i < count - 1; i++) { const x = int(rng, 1, Math.min(6, left - (count - 1 - i))); parts.push(x); left -= x; } parts.push(left); } while (parts.some(function (x) { return x > 6; }) || new Set(parts).size < 2);
+        const all = parts.slice();
+        while (all.length < 5) { const x = int(rng, 1, 6); if (x !== need && all.filter(function (y) { return y === x; }).length < 2) all.push(x); }
+        out.push({ need: need, items: all.map(function (x) { return { label: String(x), num: x, w: x * core.UNIT, h: 0.62 }; }) });
+      }
+      return out;
+    },
+    sort: function (rng, d) {
+      if (d % 2) { // десятки: 27 їде туди, де двадцять-з-чимось
+        return [0, 1].map(function () {
+          const tens = shuffled([1, 2, 3, 4], rng).slice(0, 3).sort(), items = [];
+          tens.forEach(function (t) { const u = shuffled([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
+          return { tens: true, bins: tens.map(String), items: items };
+        });
+      }
+      return [0, 1].slice(0, d ? 2 : 1).map(function () {
+        const ls = shuffled(Object.keys(core.PORT), rng).slice(0, 3), items = [];
+        ls.forEach(function (l) { shuffled(core.PORT[l], rng).slice(0, 2).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
+        return { bins: ls, items: items };
+      });
+    }
+  };
+
+  core.typeAt = function (n) { return core.TYPES[n % core.TYPES.length]; };
+  core.makeLevel = function (n) {
+    const rng = rngOf(n * 7 + 3), type = core.typeAt(n), d = Math.floor(n / core.TYPES.length);
+    const lv = { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], crane: core.CRANES[n % core.CRANES.length], tasks: MAKE[type](rng, d, n) };
+    lv.tasks.forEach(function (t) {
+      const paint = shuffled(core.COLORS, rng);
+      t.items.forEach(function (it, i) { it.color = paint[i % paint.length]; });
+      t.items = shuffled(t.items, rng);
+    });
+    return lv;
   };
 
   // --- прогрес ---
   core.load = function (str) {
-    const p = { level: 0 };
+    const p = { level: 0, stars: {} };
     try {
       const d = JSON.parse(str) || {};
-      Object.keys(p).forEach(function (k) { if (typeof d[k] === 'number' && d[k] >= 0 && d[k] < 1e6) p[k] = Math.floor(d[k]); });
+      if (typeof d.level === 'number' && d.level >= 0 && d.level < 1e6) p.level = Math.floor(d.level);
+      Object.keys(d.stars || {}).forEach(function (k) { const s = d.stars[k]; if (/^\d+$/.test(k) && s >= 1 && s <= 3) p.stars[k] = Math.floor(s); });
     } catch (e) { /* зіпсоване збереження — починаємо спочатку */ }
     return p;
   };
   // Дві вкладки: беремо більше з обох.
   core.merge = function (p, str) {
     const q = core.load(str);
-    Object.keys(p).forEach(function (k) { p[k] = Math.max(p[k], q[k]); });
+    p.level = Math.max(p.level, q.level);
+    Object.keys(q.stars).forEach(function (k) { p.stars[k] = Math.max(p.stars[k] || 0, q.stars[k]); });
     return p;
   };
 

@@ -4,12 +4,13 @@
    old — попередня версія гри: path від теки гри, level читає її старе збереження, pic — її кадр (якщо інший). */
 window.GAMES = [
   // Живе в теці цього ж репозиторію, тож має path. say — що каже голос, доки назву не начитано.
-  { id: 'romchyk-crane', path: 'crane/', name: 'Кран-будівельник!', say: 'Збудуй!', color: '#f9a825', pic: 'crane',
-    level: function (get) { return JSON.parse(get('rc_progress')).level; },
+  { id: 'romchyk-crane', path: 'crane/', name: 'Кран-будівельник!', say: 'Збудуй!', color: '#f9a825', pic: 'crane2',
+    level: function (get) { return JSON.parse(get('rc2_progress')).level; },
+    old: { path: 'v1/', pic: 'crane', level: function (get) { return JSON.parse(get('rc_progress')).level; } },
     news: [
-      { id: 'crane-new', pic: 'crane', text: 'Нова гра!' },
-      { id: 'crane-word', pic: 'crane-word', text: 'Склади слово з літер!' },
-      { id: 'crane-rocket', pic: 'crane-rocket', text: 'Ракета! Летимо у космос!' }
+      { id: 'crane2-smash', pic: 'crane2-smash', text: 'Бум!' },
+      { id: 'crane2-tower', pic: 'crane2', text: 'Збудуй!' },
+      { id: 'crane2-city', pic: 'crane2-city', text: 'Нова гра!' }
     ] },
   { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train',
     level: function (get) { return JSON.parse(get('rt_progress')).level; },

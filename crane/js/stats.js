@@ -270,7 +270,8 @@
   // Додому, до вибору всіх ігор.
   const home = el('a', 'display:none;position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.88);font-size:32px;line-height:58px;text-align:center;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.18);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none', '🏠', document.body);
   home.id = 'homeBtn';
-  home.href = game === 'romchyk-crane' ? '../' : '../romchyk-games/'; // кран живе в теці самого меню
+  // Кран живе в теці самого меню; попередні версії — на теку глибше (v1/).
+  home.href = (/\/v\d+\/[^/]*$/.test(location.pathname) ? '../' : '') + (game === 'romchyk-crane' ? '../' : '../romchyk-games/');
   home.setAttribute('aria-label', 'Усі ігри');
   home.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
   home.addEventListener('click', function (e) {

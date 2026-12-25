@@ -1,8 +1,8 @@
-const CACHE = 'rc-v1';
+const CACHE = 'rc-v2';
 const FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
-  './js/voice-data.js', './js/stats.js', './js/core.js', './js/music.js', './js/audio.js', './js/art.js', './js/main.js'
+  './js/voice-data.js', './js/stats.js', './js/planck.min.js', './js/core.js', './js/sim.js', './js/music.js', './js/audio.js', './js/art.js', './js/main.js'
 ];
 
 self.addEventListener('install', function (e) {
@@ -27,6 +27,7 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (/\/v1\//.test(url.pathname)) return; // у першої версії свій sw.js і свій кеш
   e.respondWith(
     // Лише свій кеш: меню живе на рівень вище й могло колись зберегти стару копію гри.
     caches.open(CACHE).then(function (own) { return own.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }); }).then(function (cached) {
