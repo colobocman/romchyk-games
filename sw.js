@@ -1,8 +1,8 @@
-const CACHE = 'rm-v3';
+const CACHE = 'rm-v4';
 const FILES = [
   './', './index.html', './news.js', './app.js', './voice.js', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
-  './pics/farm-count.jpg', './pics/farm-gift.jpg', './pics/farm-parade.jpg', './pics/farm.jpg', './pics/game-balloon.jpg', './pics/game-choose.jpg', './pics/game-salute.jpg', './pics/game.jpg', './pics/racing-dogs.jpg', './pics/racing-gift.jpg', './pics/racing-night.jpg', './pics/racing-ramp.jpg', './pics/racing-space.jpg', './pics/racing-train.jpg', './pics/racing-winter.jpg', './pics/racing.jpg', './pics/road-castle.jpg', './pics/road-peak.jpg', './pics/road-van.jpg', './pics/road-word.jpg', './pics/road.jpg', './pics/train-build.jpg', './pics/train-cargo.jpg', './pics/train.jpg'
+  './pics/crane.jpg', './pics/crane-word.jpg', './pics/crane-rocket.jpg', './pics/farm-count.jpg', './pics/farm-gift.jpg', './pics/farm-parade.jpg', './pics/farm.jpg', './pics/game-balloon.jpg', './pics/game-choose.jpg', './pics/game-salute.jpg', './pics/game.jpg', './pics/racing-dogs.jpg', './pics/racing-gift.jpg', './pics/racing-night.jpg', './pics/racing-ramp.jpg', './pics/racing-space.jpg', './pics/racing-train.jpg', './pics/racing-winter.jpg', './pics/racing.jpg', './pics/road-castle.jpg', './pics/road-peak.jpg', './pics/road-van.jpg', './pics/road-word.jpg', './pics/road.jpg', './pics/train-build.jpg', './pics/train-cargo.jpg', './pics/train.jpg'
 ];
 
 self.addEventListener('install', function (e) {
@@ -27,6 +27,7 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (/\/crane\//.test(url.pathname)) return; // у крана свій sw.js і свій кеш
   e.respondWith(
     caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(function (cached) {
       if (cached) return cached;

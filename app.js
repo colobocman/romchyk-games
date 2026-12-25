@@ -124,10 +124,11 @@
   function step(d) { if (!cur || !list[at + d]) return; at += d; show(false); }
   function close() { clearTimeout(timer); hush(); cur = null; $('news').hidden = true; if (pending) location.reload(); else render(); }
 
+  const home = function (g) { return g.path || '../' + g.id + '/'; };
   // Без інтернету відкриється лише гра, яку вже колись відкривали: решта картка хитає головою.
   function launch(g) {
     if (navigator.onLine !== false || !window.caches) { drive(g); return; }
-    caches.match(new URL('../' + g.id + '/', location.href).href).then(function (r) { if (r) drive(g); else shake(g); }, function () { drive(g); });
+    caches.match(new URL(home(g), location.href).href).then(function (r) { if (r) drive(g); else shake(g); }, function () { drive(g); });
   }
   function shake(g) {
     const el = cur ? $('slide') : $('games').children[GAMES.indexOf(g)];
@@ -142,13 +143,13 @@
     const go = document.createElement('div');
     go.id = 'go';
     go.style.setProperty('--c', g.color);
-    go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒', 'romchyk-train': '🚂' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
+    go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒', 'romchyk-train': '🚂', 'romchyk-crane': '🏗️' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
     document.body.appendChild(go);
     // Даємо договорити назву, але довго не чекаємо.
     const t0 = Date.now();
     let left = false;
-    const leave = function () { if (left) return; left = true; location.href = '../' + g.id + '/'; };
-    say([g.name], function () { setTimeout(leave, Math.max(0, 1100 - (Date.now() - t0))); });
+    const leave = function () { if (left) return; left = true; location.href = home(g); };
+    say([g.say || g.name], function () { setTimeout(leave, Math.max(0, 1100 - (Date.now() - t0))); });
     setTimeout(leave, 2300);
   }
 

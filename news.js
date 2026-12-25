@@ -2,6 +2,14 @@
    id — будь-що унікальне, pic — кадр у pics/, text — короткий підпис (він же ключ запису голосу).
    Дитина бачить «НОВЕ», доки не перегляне запис. Потім підніми CACHE у sw.js. */
 window.GAMES = [
+  // Живе в теці цього ж репозиторію, тож має path. say — що каже голос, доки назву не начитано.
+  { id: 'romchyk-crane', path: 'crane/', name: 'Кран-будівельник!', say: 'Збудуй!', color: '#f9a825', pic: 'crane',
+    level: function (get) { return JSON.parse(get('rc_progress')).level; },
+    news: [
+      { id: 'crane-new', pic: 'crane', text: 'Нова гра!' },
+      { id: 'crane-word', pic: 'crane-word', text: 'Склади слово з літер!' },
+      { id: 'crane-rocket', pic: 'crane-rocket', text: 'Ракета! Летимо у космос!' }
+    ] },
   { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train',
     level: function (get) { return JSON.parse(get('rt_progress')).level; },
     news: [
