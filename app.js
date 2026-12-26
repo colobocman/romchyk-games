@@ -376,5 +376,18 @@
       location.reload();
     });
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); });
+    // Поки дитина вибирає, просимо оновитися всі ігри, у які вже заходили: інакше перший вхід відкрив би стару версію.
+    // Попередні версії (v1/) не змінюються, а ігор, яких ще не відкривали, наперед не качаємо.
+    let asked = 0;
+    const refresh = function () {
+      if (document.hidden || navigator.onLine === false || Date.now() - asked < 300000 || !navigator.serviceWorker.getRegistrations) return;
+      asked = Date.now();
+      navigator.serviceWorker.getRegistrations().then(function (list) {
+        list.forEach(function (r) { if (!/\/v\d+\/$/.test(r.scope)) r.update().catch(function () {}); });
+      }).catch(function () {});
+    };
+    window.addEventListener('load', function () { setTimeout(refresh, 2000); });
+    document.addEventListener('visibilitychange', function () { setTimeout(refresh, 1000); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(refresh, 1000); });
   }
 })();
