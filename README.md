@@ -14,6 +14,7 @@
 
 | Гра | Репозиторій |
 |---|---|
+| Копай тунель! | тека [tunnel](tunnel/) цього репозиторію |
 | Кран-будівельник! | тека [crane](crane/) цього репозиторію |
 | Веселий потяг! | [romchyk-train](https://github.com/colobocman/romchyk-train) |
 | Намалюй дорогу! | [romchyk-road](https://github.com/colobocman/romchyk-road) |

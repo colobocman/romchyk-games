@@ -3,6 +3,14 @@
    Дитина бачить «НОВЕ», доки не перегляне запис. Потім підніми CACHE у sw.js.
    old — попередня версія гри: path від теки гри, level читає її старе збереження, pic — її кадр (якщо інший). */
 window.GAMES = [
+  { id: 'romchyk-tunnel', path: 'tunnel/', name: 'Копай тунель!', say: 'Нова гра!', color: '#8d5524', pic: 'tunnel-word',
+    level: function (get) { return JSON.parse(get('rd2_progress')).level; },
+    news: [
+      { id: 'tunnel-new', pic: 'tunnel-word', text: 'Нова гра!' },
+      { id: 'tunnel-garden', pic: 'tunnel-garden', text: 'Полий квіти!' },
+      { id: 'tunnel-order', pic: 'tunnel-order', text: 'Склади слово!' },
+      { id: 'tunnel-sum', pic: 'tunnel-sum', text: 'Порахуй і знайди цифру!' }
+    ] },
   // Живе в теці цього ж репозиторію, тож має path. say — що каже голос, доки назву не начитано.
   { id: 'romchyk-crane', path: 'crane/', name: 'Кран-будівельник!', say: 'Збудуй!', color: '#f9a825', pic: 'crane2',
     level: function (get) { return JSON.parse(get('rc2_progress')).level; },

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#5bb5f5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- Захист від недовантажених файлів. Вбудований навмисно: окремий файл міг би загубитись сам. -->
+  <script>
+  (function () {
+    const RG = window.RG = window.RG || {};
+    const KEY = 'rd2_reload', MAX = 4;
+    let lost = false, voiceTry = 0;
+
+    function reload() { window.location.reload(); }
+
+    // Котра це спроба поспіль. Без сховища рахувати ніяк, тому одразу чекаємо на дотик.
+    function nextTry() {
+      try {
+        const n = Number(window.sessionStorage.getItem(KEY)) || 0;
+        if (n < MAX) window.sessionStorage.setItem(KEY, n + 1);
+        return n;
+      } catch (e) { return MAX; }
+    }
+
+    // Стилі тут же: css/style.css теж міг не дійти.
+    function cover(auto) {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center;background:#5bb5f5;color:#fff;font:bold 28px sans-serif;text-align:center';
+      const car = document.createElement('div');
+      car.style.cssText = 'font-size:80px';
+      car.textContent = '⛏️';
+      box.appendChild(car);
+      const text = document.createElement('div');
+      text.textContent = auto ? 'Машинка вже їде…' : 'Немає інтернету';
+      box.appendChild(text);
+      if (!auto) {
+        const b = document.createElement('button');
+        b.style.cssText = 'margin-top:24px;padding:18px 36px;border:0;border-radius:24px;background:#43A047;color:#fff;font:bold 28px sans-serif';
+        b.textContent = 'Ще раз ▶';
+        b.addEventListener('click', reload);
+        box.appendChild(b);
+      }
+      document.documentElement.appendChild(box);
+    }
+
+    RG.isLost = function () { return lost; };
+    RG.fileLost = function () {
+      if (lost) return;
+      lost = true;
+      const n = nextTry();
+      cover(n < MAX);
+      if (n < MAX) window.setTimeout(reload, 500 * Math.pow(2, n));
+    };
+
+    // Без голосу грати можна, тому його довантажуємо тихо.
+    function retryVoice(src) {
+      window.setTimeout(function () {
+        const s = document.createElement('script');
+        s.src = src;
+        if (/stats\.js/.test(src)) s.setAttribute('data-game', 'romchyk-tunnel');
+        document.head.appendChild(s);
+      }, Math.min(30000, 2000 * Math.pow(2, voiceTry++)));
+    }
+
+    window.addEventListener('error', function (e) {
+      const t = e.target;
+      if (!t || !t.tagName) return; // помилка в коді, а не загублений файл
+      if (t.tagName === 'SCRIPT') {
+        if (/(voice-data|stats)\.js/.test(t.src)) retryVoice(t.src);
+        else RG.fileLost();
+      } else if (t.tagName === 'LINK' && t.rel === 'stylesheet') RG.fileLost();
+    }, true);
+    // main.js виконується останнім; якщо його немає, він обірвався дорогою.
+    window.addEventListener('DOMContentLoaded', function () { if (!RG.main) RG.fileLost(); });
+    window.addEventListener('load', function () {
+      if (lost) return;
+      try { window.sessionStorage.removeItem(KEY); } catch (e) { /* немає сховища */ }
+    });
+    window.addEventListener('online', function () { if (lost) reload(); });
+  })();
+  </script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <title>Ромчик: Копай тунель! ⛏️</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    html, body { height: 100%; overflow: hidden; background: #62b6f7; overscroll-behavior: none; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    [hidden] { display: none !important; }
+    button { border: 0; font: inherit; font-weight: 900; cursor: pointer; touch-action: manipulation; }
+    .round { position: fixed; display: none; width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.88); font-size: 32px; line-height: 64px; padding: 0; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+    .playing .round { display: block; }
+    #sound { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 50px; height: 50px; font-size: 24px; line-height: 50px; }
+    #museum { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 62px); width: 50px; height: 50px; font-size: 26px; line-height: 50px; }
+    .big { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 44px; border-radius: 40px; background: #43a047; color: #fff; font-size: 34px; box-shadow: 0 6px 0 #2e7d32; animation: beat 1s ease-in-out infinite; white-space: nowrap; }
+    #next { background: #e53935; box-shadow: 0 6px 0 #b71c1c; }
+    @media (orientation: landscape) { #next.side { left: auto; right: max(14px, env(safe-area-inset-right)); transform: none; animation-name: beat2; } }
+    @keyframes beat2 { 50% { transform: scale(1.08); } }
+    @keyframes beat { 50% { transform: translateX(-50%) scale(1.08); } }
+    #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; background: linear-gradient(#5bb5f5, #dff4ff 30%, #66bb3f 30.2%, #66bb3f 32%, #b9793f 32.2%, #7a4622); color: #fff; }
+    h1 { font-size: clamp(32px, 8vmin, 68px); text-shadow: 0 4px 0 #1d6fb8, 0 0 14px rgba(0,0,0,.35); line-height: 1.1; }
+    #menu svg { width: min(78vw, 90vh, 560px); height: auto; overflow: visible; }
+    .b { offset-path: path("M140 46C160 120 270 90 330 160"); animation: roll 2.04s linear infinite; }
+    @keyframes roll { 0% { offset-distance: 0; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+    #play { background: linear-gradient(#ffd000, #ff9500); color: #7a3c00; font-size: clamp(30px, 8vmin, 52px); padding: 2.2vh 56px; border-radius: 60px; box-shadow: 0 8px 0 #c46a00; }
+    #play:active { transform: translateY(5px); box-shadow: 0 3px 0 #c46a00; }
+    #level { display: block; font-size: .45em; }
+    #level:empty { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <button id="sound" class="round" aria-label="Звук">🔊</button>
+  <button id="museum" class="round" hidden aria-label="Мій музей">🏛️</button>
+  <button id="next" class="big" hidden>Далі ▶</button>
+  <div id="menu">
+    <h1>Ромчик:<br>Копай тунель!</h1>
+    <svg viewBox="0 0 560 230" aria-hidden="true">
+      <path d="M70 40H190M150 40C160 120 270 90 330 175" fill="none" stroke="#5f3518" stroke-width="62" stroke-linecap="round"/><path d="M70 40H190M150 40C160 120 270 90 330 175" fill="none" stroke="#2f1c0f" stroke-width="52" stroke-linecap="round"/>
+      <g fill="#fbc02d"><circle cx="66" cy="50" r="12"/><circle cx="92" cy="50" r="12" fill="#e53935"/><circle cx="118" cy="50" r="12" fill="#1e88e5"/><circle cx="79" cy="30" r="12" fill="#43a047"/><circle cx="105" cy="30" r="12" fill="#fb8c00"/></g>
+      <circle class="b" style="animation-delay:0.00s" r="12" fill="#e53935"/><circle class="b" style="animation-delay:-0.34s" r="12" fill="#1e88e5"/><circle class="b" style="animation-delay:-0.68s" r="12" fill="#43a047"/><circle class="b" style="animation-delay:-1.02s" r="12" fill="#fbc02d"/><circle class="b" style="animation-delay:-1.36s" r="12" fill="#8e24aa"/><circle class="b" style="animation-delay:-1.70s" r="12" fill="#fb8c00"/>
+      <rect x="262" y="166" width="140" height="44" rx="8" fill="#1e88e5" stroke="#0d47a1" stroke-width="4"/><rect x="404" y="140" width="62" height="70" rx="12" fill="#1e88e5" stroke="#0d47a1" stroke-width="4"/><rect x="412" y="150" width="46" height="32" rx="8" fill="#e3f4ff"/>
+      <circle cx="425" cy="166" r="9" fill="#fff"/><circle cx="446" cy="166" r="9" fill="#fff"/><circle cx="422" cy="164" r="5" fill="#1d3557"/><circle cx="443" cy="164" r="5" fill="#1d3557"/><path d="M424 192Q435 202 446 192" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#263238"><circle cx="292" cy="212" r="17"/><circle cx="352" cy="212" r="17"/><circle cx="436" cy="212" r="17"/></g><g fill="#cfd8dc"><circle cx="292" cy="212" r="9"/><circle cx="352" cy="212" r="9"/><circle cx="436" cy="212" r="9"/></g>
+      <circle cx="332" cy="182" r="29" fill="#fff" stroke="#0d47a1" stroke-width="4"/><text x="332" y="197" font-family="ui-rounded,system-ui" font-weight="900" font-size="42" text-anchor="middle" fill="#1d3557">А</text>
+    </svg>
+    <button id="play">▶ ГРАТИ<span id="level"></span></button>
+  </div>
+  <!-- записи голосу: async, щоб гра відкривалась, не чекаючи на них -->
+  <script src="js/voice-data.js" async></script>
+  <script src="js/stats.js" data-game="romchyk-tunnel"></script>
+  <script src="js/core.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
