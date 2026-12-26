@@ -7,7 +7,7 @@ for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
   lv.tasks.forEach((q) => {
     const nums = q.items.map((i) => i.num), no = (why) => bad.push(n + '/' + ease + ' ' + why);
     if (q.items.length > 6) no('не влізе на склад');
-    if (!ease) { nums.concat(q.cols || []).forEach((x) => { if (x !== undefined) { seen++; if (x > 10) big++; } }); if (n < 12 && nums.concat(q.cols || []).some((x) => x > 12)) no('рано для великих чисел'); }
+    if (!ease) { nums.concat(q.cols || []).forEach((x) => { if (x !== undefined) { seen++; if (x > 10) big++; } }); if (n < 12 && nums.concat(q.cols || []).some((x) => x > 10)) no('рано для великих чисел'); }
     if (lv.type === 'tower') {
       const row = q.given.concat(q.want), step = row[1] - row[0];
       if (row.some((x, i) => x < 1 || x > 60 || (i && x - row[i - 1] !== step)) || q.want.length < 4) no('ряд ' + row);

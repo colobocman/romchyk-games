@@ -53,7 +53,7 @@
       box(-w / 2 + 1, -h / 2, w - 2, h, 4, it.color, shade, 3);
       box(-w / 2 + 4, -h * 0.2, w - 8, h * 0.4, 2, 'rgba(0,0,0,.13)');
       for (let i = 1; i < n; i++) line([[-w / 2 + i * u, -h / 2 + 3], [-w / 2 + i * u, h / 2 - 3]], 'rgba(255,255,255,.75)', 3);
-      const z = Math.min(1.9, 1 / (it.sc || 1)); // на складі балка зменшена, а число ні
+      const z = Math.min(2.5, 1 / (it.sc || 1)); // на складі балка зменшена, а число ні
       dot(0, 0, h * 0.52 * z, '#fff'); art.text(it.label, 0, 2, h * 0.86 * z, '#263238'); return;
     }
     if (it.kind === 'crate') { // контейнер із ребрами
@@ -66,7 +66,7 @@
       panel(w, h, it.color, 5);
       const side = w / 2 - h * 0.55;
       if (side > 12) [-1, 1].forEach(function (k) { const x = k * (h * 0.52 + side / 2); box(x - 8, -11, 16, 22, 3, '#fff3b0', shade, 2); });
-      label(it.label, h); return;
+      label(it.label, h * Math.min(1.8, 1 / (it.sc || 1))); return; // на складі блок менший, а число ні
     }
     panel(w, h, it.color, 9);
     if (it.pic) { dot(0, 0, h * 0.4, '#fff'); art.pic(it.pic, 0, 2, h * 0.56); } else label(it.label, h);

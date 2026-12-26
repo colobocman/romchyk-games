@@ -34,7 +34,7 @@
   // Завдання на фініші: торкнись — і кран опускає гостинець. Порядок вільний, помилитись не можна.
   const PETS = [['🐻', '🍯'], ['🐰', '🥕'], ['🐶', '🦴'], ['🐱', '🐟'], ['🐵', '🍌'], ['🐭', '🧀'], ['🦔', '🍎'], ['🐼', '🎋']];
   const HOMES = ['🐱', '🐶', '🐰', '🐻', '🐼', '🦊', '🐸', '🐵'], TOYS = ['🧸', '🚗', '⚽', '🪁', '🎺', '🦖', '🚂', '🪀'], BLOOM = ['🌻', '🌷', '🌳', '🌹', '🌴', '🍄'];
-  const FIN_SAY = { home: 'Порахуй...', feed: 'Нагодуй звірят!', gift: 'Подарунок!', grow: 'Полий квіти!', boom: 'Салют на фініші!', pop: 'Оп!' };
+  const FIN_SAY = { home: 'Сюрприз!', feed: 'Нагодуй звірят!', gift: 'Подарунок!', grow: 'Полий квіти!', boom: 'Салют на фініші!', pop: 'Оп!' };
   function setState(q) { state = q; stateT = 0; buttons(); }
   function buttons() {
     $('next').hidden = !(state === 'city' && stateT > (choosing() ? 5 : fresh >= 0 ? 1.6 : 0.2) || state === 'win' && stateT > 1.6);
@@ -103,9 +103,9 @@
   const task = function () { return lv.tasks[s.task]; };
   function ask() {
     const k = task();
-    if (fin) say(FIN_SAY[fin.kind]);
+    if (fin) say(fin.kind === 'home' ? pick('Засели звірят у будинок!', 'Сюрприз!') : FIN_SAY[fin.kind]);
     else if (lv.type === 'tower') say(s.roof ? 'Збудуй!' : [pick('Постав блок на вежу!', 'Збудуй!'), 'Яка цифра йде далі?']);
-    else if (lv.type === 'load' || lv.type === 'bridge') say([lv.scale ? pick('Зрівняй ваги!', 'Порахуй...') : lv.type === 'bridge' ? pick('Збудуй міст!', 'Порахуй...') : 'Порахуй...', k.need + '!']);
+    else if (lv.type === 'load' || lv.type === 'bridge') say([lv.scale ? pick('Зрівняй ваги!', 'Порахуй...') : lv.type === 'bridge' ? pick('Збудуй міст!', 'Порахуй...') : pick('Навантаж рівно стільки!', 'Порахуй...'), k.need + '!']);
     else if (k.row) say(pick('Продовж візерунок!', 'Далі йде...'));
     else if (lv.type === 'word') say([wordKey(k.word), 'Склади слово!']);
     else if (lv.type === 'sort') say(k.tens ? 'Знайди цифру...' : k.sums ? pick('Вези туди, де правильна відповідь!', 'Порахуй...') : 'Яка перша літера?');
@@ -161,7 +161,7 @@
     fin = { kind: kind, spots: spots, stars: stars, idle: 0, end: 0 };
     s.items.forEach(function (i) { if (kind !== 'home' && kind !== 'pop' && lv.type !== 'bridge') i.state = 'gone'; });
     finger = null; hang = false; buttons();
-    say(FIN_SAY[kind], true);
+    say(kind === 'home' ? pick('Засели звірят у будинок!', 'Сюрприз!') : FIN_SAY[kind], true);
   }
   const FLY = 0.7;
   function serve(q) {
@@ -431,8 +431,9 @@
     if (fin || state !== 'play' || s.phase !== 'play' || finger) return;
     if (hang) { const a = Math.abs(Math.sin(t * 4)) * 10; hand(0, Y(1.6) + a); return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
-    const first = lv.n < 6 && s.task === 0 && !s.moved;
-    if (s.held || s.idle < (first ? 2 : 13)) return;
+    // Де треба набрати рівно стільки, рука веде все перше завдання.
+    const first = s.task === 0 && (lv.n < 6 && !s.moved || lv.n === 1 || lv.n === 4 || lv.n === 7);
+    if (s.held || s.idle < (first ? (s.moved ? 3.5 : 2) : 13)) return;
     const a = s.answer();
     if (!a) return;
     if (!first) helped = true;

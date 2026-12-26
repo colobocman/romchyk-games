@@ -60,7 +60,7 @@
   };
 
   // Ряди для вежі: крок і звідки починати. Росте потроху; за двадцять заходимо зрідка.
-  const ROWS = [[1, 3, 4], [1, 6, 8], [-1, 9, 10], [2, 2, 2], [1, 9, 12], [-1, 13, 16], [10, 10, 10], [2, 1, 4], [1, 14, 18], [5, 5, 5], [-2, 14, 16], [1, 24, 32], [-1, 18, 22], [3, 3, 3]];
+  const ROWS = [[1, 3, 4], [1, 5, 5], [-1, 9, 10], [2, 2, 2], [1, 9, 12], [-1, 13, 16], [10, 10, 10], [2, 1, 4], [1, 14, 18], [5, 5, 5], [-2, 14, 16], [1, 24, 32], [-1, 18, 22], [3, 3, 3]];
   const rowAt = function (d) { return ROWS[d < ROWS.length ? d : 3 + (d - 3) % (ROWS.length - 3)]; };
 
   // Доданки: count чисел від 1 до top із сумою need, не всі однакові.
@@ -107,7 +107,7 @@
       // Зайві числа — схожі, але не з ряду.
       for (let i = 0; want.length + extra.length < Math.min(6, want.length + (d ? 2 : 1)); i++) {
         const x = want[int(rng, 0, want.length - 1)] + int(rng, 1, i > 20 ? 9 : 4) * (rng() < 0.5 ? -1 : 1);
-        if (x > 0 && x <= Math.max(10, max + 3) && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
+        if (x > 0 && x <= (d < 2 ? Math.max(10, max) : Math.max(10, max + 3)) && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
       }
       const wide = [2.7, 2.3, 2.5, 2.0, 2.2, 1.9];
       return [{
