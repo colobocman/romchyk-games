@@ -177,7 +177,7 @@ function stackStep(dt) {
             s.pad = s.pads.slice().sort(function (a, b) { return a.top - b.top; })[0]; s.mid = s.pad.x + sway; s.land = s.pad.top;
             s.run = spot ? (s.run || 0) + 1 : 0;
             emit('stacked', { it: it, spot: spot, run: s.run });
-            if (it.num === T().floors) finishTask(1.6); else next();
+            if (it.num === T().floors) finishTask(2.1); else next();
           } else if (it.miss) { it.a += dt * 2.6 * (off > 0 ? -1 : 1); it.x += dt * (off > 0 ? 1.4 : -1.4); if (it.y < Math.max(-1, s.level - 7)) { it.miss = false; setState(it, 'wait'); next(); if (s.lost > 2) s.auto = true; } }
         }
       });

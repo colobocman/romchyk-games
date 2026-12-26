@@ -357,6 +357,7 @@
     layout(dt);
     if (s.bins) s.bins.forEach(function (b) { b.hop = Math.max(0, (b.hop || 0) - dt); });
     s.step(dt).forEach(onEvent);
+    if (s.phase === 'out') stepJoy(dt);
     if (hang && !s.held) hang = false;
     const hx = lv.type === 'smash' ? s.pivot : s.hook.x;
     if (fin) stepFinale(dt);
@@ -367,6 +368,26 @@
     if (audio.isSpeaking()) s.idle = Math.min(s.idle, 1); // думати починаємо, коли завдання дослухано
     if (!asked && s.idle > 8) { asked = true; ask(); }
     if (s.idle > 18) { const a = s.answer(); if (a) { helped = true; s.carry(a.it, a.x); } }
+  }
+
+  // Збудоване оживає: поки не прийшло наступне завдання, радіє саме те, що склали.
+  function stepJoy(dt) {
+    const p = s.phaseT, at = function (q) { return p >= q && p - dt < q; }, type = lv.type;
+    mood = Math.max(mood, 0.3);
+    if (type === 'tower' || type === 'stack') s.items.filter(function (i) { return i.state === 'placed' && i.kind !== 'roof'; }).sort(function (a, b) { return a.num - b.num || a.y - b.y; }).forEach(function (it, i) { if (at(0.35 + i * 0.13)) { it.lit = t; audio.star(Math.min(6, i + 1)); } });
+    if (type === 'sort') s.bins.forEach(function (b, i) { if (at(0.5 + i * 0.3)) { b.hop = 0.35; audio.star(i + 2); } });
+    if (type === 'bridge' && at(1.8)) audio.sfx('honk');
+  }
+  function nod() { return s.phase === 'out' && s.phaseT < Math.PI / 2.25 ? Math.abs(Math.sin(s.phaseT * 4.5)) * 0.028 : 0; }
+  // Мешканець вистромлюється з-за даху й махає.
+  function drawWaver() {
+    const roof = s.phase === 'out' && s.items.filter(function (i) { return i.kind === 'roof' && i.state === 'placed'; })[0];
+    if (!roof) return;
+    const up = clamp((s.phaseT - 0.9) / 0.25, 0, 1) * clamp((s.outWait - s.phaseT) / 0.2, 0, 1);
+    if (!up) return;
+    ctx.save(); ctx.translate(X(roof.x), Y(roof.y + roof.h / 2 - 0.5 + up * 0.85)); ctx.rotate(Math.sin(t * 7) * 0.12);
+    art.pic(HOMES[(lv.n + s.task) % HOMES.length], 0, 0, 56);
+    ctx.translate(36, 2); ctx.rotate(Math.sin(t * 14) * 0.35); art.pic('👋', 0, 0, 30); ctx.restore();
   }
 
   // --- малювання ---
@@ -437,6 +458,12 @@
     ctx.scale(it.sc * pop * (1 + sq), it.sc * pop * (1 - sq));
     if (it.state === 'swing' && Math.abs(it.x - s.mid) < 0.7) art.box(-it.w * M / 2 - 9, -it.h * M / 2 - 9, it.w * M + 18, it.h * M + 18, 14, 'rgba(255,241,118,.75)', '#fff', 4); // саме час
     art.item(it, it.w * M, it.h * M, t);
+    const lit = it.lit === undefined ? 0 : 1 - (t - it.lit) / 0.8;
+    if (lit > 0) { // спалахнуло світло на поверсі
+      const w = it.w * M, h = it.h * M;
+      art.box(-w / 2 - 3, -h / 2, w + 6, h, 7, 'rgba(255,241,118,' + lit * 0.45 + ')', 'rgba(255,255,255,' + lit + ')', 3);
+      if (!it.look) [-1, 1].forEach(function (q) { art.dot(q * (w / 2 - 21), 0, h * 0.42, 'rgba(255,249,196,' + lit * 0.9 + ')'); });
+    }
     ctx.restore();
   }
   // Складена картинка оживає: ракета летить, машинка їде, решта підстрибує.
@@ -509,12 +536,15 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
       ctx.save(); ctx.translate(dx, 0);
       art.flatcar(n, s.cell * M, s.cells.map(function (c, i) { return c.it ? null : i < k.open ? c.want : '?'; }), dx / 9);
       if (k.row) s.cells.forEach(function (c, i) { if (!c.it || !c.it.given) return; ctx.save(); ctx.translate(X(c.x), Y(1.07)); art.item({ pic: c.want, color: '#cfd8dc' }, 52, 52, t); ctx.restore(); });
-      ctx.translate(w / 2 + 58, 0); art.loco(dx / 11); ctx.restore();
+      ctx.translate(w / 2 + 58, 0);
+      if (s.phase === 'out') for (let i = 0; i < 4; i++) { const q = (s.phaseT * 1.1 + i * 0.25) % 1; if (s.phaseT * 1.1 > 1 - i * 0.25 || i === 0) art.dot(41 - q * 34, -98 - q * 62, 7 + q * 13, 'rgba(255,255,255,' + (1 - q) * 0.85 + ')'); }
+      art.loco(dx / 11); ctx.restore();
     }
     if (type === 'bridge' && !fin) { // хто чекає на міст
       const g = k.need * core.UNIT / 2, q = s.phase === 'out' ? Math.max(0, s.phaseT - 0.9) : 0, x = -g - 0.75 + q * q * 2.6;
       ctx.save(); ctx.translate(X(x), Y(0.5) - Math.abs(Math.sin(t * 9)) * (q ? 3 : 1)); ctx.scale(-1, 1); art.pic(['🚒', '🚜', '🚌', '🚓', '🚑', '🚚', '🐘', '🚎', '🐢', '🚐', '🦏', '🛵', '🚗'][(Math.floor(lv.n / core.TYPES.length) * 3 + s.task) % 13], 0, 0, 62); ctx.restore();
     }
+    if (type === 'tower') drawWaver();
     s.items.filter(function (i) { return i.state !== 'rack' && i !== s.held && i.state !== 'back'; }).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(drawItem);
     ghosts(true);
     if (type === 'puzzle' && s.phase !== 'play') { const o = alive(); art.face(X(k.face[0] + o[0]), Y(k.face[1] + o[1]), 9, t); if (k.move === 'fly' && s.phase === 'out' && s.phaseT > 0.7) spark(o[0], o[1] + 0.3, 3, ['#ffca28', '#ff7043', '#fff'], 0.7); }
@@ -674,15 +704,15 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
     ctx.scale(z, z);
     drawLand();
     const mast = cam.tall ? -4.62 : -5.25, h = s.hook, d = Math.hypot(h.x - mast, h.y - s.jib) || 1;
-    art.crane(lv.crane, X(mast), 0, Y(s.jib), X(cam.tall ? 4.9 : 10.7), [(h.x - mast) / d, (s.jib - h.y) / d], t, mood);
+    art.crane(lv.crane, X(mast), 0, Y(s.jib), X(cam.tall ? 4.9 : 10.7), [(h.x - mast) / d, (s.jib - h.y) / d], t, mood, nod());
     drawBoard();
     drawRack();
     drawScene();
     drawGuest();
     if (fin) drawFinale();
     dropLine();
-    if (lv.type === 'smash') { const b = s.items[0]; art.hook(X(s.pivot), Y(s.jib), X(b.x), Y(b.y + b.h / 2), 0); }
-    else { const b = s.held; art.hook(X(trolley), Y(s.jib), X(h.x), Y(h.y), b && b.kind !== 'roof' ? Math.min(b.w * M * 0.36, 45) : 0); }
+    if (lv.type === 'smash') { const b = s.items[0]; art.hook(X(s.pivot), Y(s.jib) + (X(s.pivot) - X(mast)) * nod(), X(b.x), Y(b.y + b.h / 2), 0); }
+    else { const b = s.held; art.hook(X(trolley), Y(s.jib) + (X(trolley) - X(mast)) * nod(), X(h.x), Y(h.y), b && b.kind !== 'roof' ? Math.min(b.w * M * 0.36, 45) : 0); }
     if (!fin) s.items.filter(function (i) { return i.state === 'rack' || i.state === 'back'; }).forEach(drawItem);
     if (s.held && !(fin && s.held.kind !== 'ball')) drawItem(s.held);
     hint();

@@ -248,7 +248,7 @@
     line([at(0, -1), at(len, -1)], color, 7); line([at(0, 1), at(len, 1)], color, 7);
   }
   // Кран: k — який, x — щогла, ground — земля, jib — висота стріли, end — її кінець.
-  art.crane = function (k, x, ground, jib, end, look, t, mood) {
+  art.crane = function (k, x, ground, jib, end, look, t, mood, nod) {
     const y = ground;
     if (k.base === 'truck') {
       box(x - 62, y - 42, 124, 26, 7, k.cab); box(x + 26, y - 66, 40, 42, 8, k.body); box(x + 36, y - 60, 25, 19, 5, '#bde0fe');
@@ -261,6 +261,7 @@
       [-34, 34].forEach(function (d) { dot(x + d, y - 16, 11, '#263238'); dot(x + d, y - 16, 5, '#b0bec5'); });
     } else { box(x - 52, y - 24, 104, 24, 5, '#90a4ae', '#78909c', 3); box(x - 32, y - 40, 64, 18, 4, k.cab); }
     lattice(x, jib, x, y - 36, 15, 30, k.body);
+    c.save(); c.translate(x, jib); c.rotate(nod || 0); c.translate(-x, -jib); // стріла киває навколо щогли
     lattice(x - 58, jib, end, jib, 8, 26, k.body);
     line([[x - 54, jib - 8], [x, jib - 40], [x + (end - x) * 0.55, jib - 8]], k.body, 5);
     line([[x - 13, jib], [x, jib - 42], [x + 13, jib]], k.body, 6);
@@ -270,6 +271,7 @@
     else eyes(x + 2, jib + 32, 9, look);
     if (mood < 0) dot(x + 2, jib + 53, 5, '#fff');
     else { c.beginPath(); c.arc(x + 2, jib + 45, mood > 0 ? 11 : 8, 0.3, 2.84); if (mood > 0) { c.fillStyle = '#fff'; c.fill(); } else { c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke(); } }
+    c.restore();
   };
   // Візок і гак: tx — візок, (x, y) — верх вантажу.
   art.hook = function (tx, jib, x, y, wide) {
