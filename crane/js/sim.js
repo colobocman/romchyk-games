@@ -148,7 +148,7 @@
       if (it.state === 'rack') { addBody(it, it.x, it.y, 0); solid(it, false); }
       else if (it.state === 'locked') { addBody(it, it.x, it.y, 0); solid(it, false); it.state = 'held'; repack(); }
       setState(it, 'held');
-      it.in = false;
+      it.in = false; it.leant = null; it.hand = true;
       hang(it);
       want = { x: aim.x, y: aim.y + 0.25 };
       emit('grab', { it: it });
@@ -171,6 +171,7 @@
     // Кран сам довезе вантаж до x й опустить: для дотику й для підказки.
     s.carry = function (it, x) {
       if (s.held !== it && !s.grab(it)) return false;
+      it.hand = false;
       script = it.kind === 'ball' ? { k: 0, x: x, side: x > 0 ? -1 : 1 } : { k: 0, x: x };
       return true;
     };
@@ -275,6 +276,10 @@
       const len = s.jib - (s.held || ball.t < 0.9 ? 1 : 3.2), now = s.rope.getMaxLength();
       if (Math.abs(len - now) > 0.01) { s.rope.setMaxLength(now + clamp(len - now, -5 * dt, 14 * dt)); ball.body.setAwake(true); }
       s.cols.forEach(function (c) { c.t += dt; if (c.hit > 0) c.hit -= dt; });
+      // Кулю притиснули до стіни без розгону: кран сам робить розмах. На одну стіну — раз за один захват.
+      const by = s.phase === 'play' && !script && ball.hand && s.cols.filter(function (c) { return !c.broken && c.hit <= 0 && c.t > 0.5 && c !== ball.leant && touching(ball, function (b) { return b === c.body; }); })[0];
+      ball.lean = by ? (ball.lean || 0) + dt : 0;
+      if (ball.lean > 0.2) { ball.lean = 0; s.carry(ball, by.x); ball.leant = by; }
       if (ball.y < -2 || Math.abs(ball.x) > 12) { ball.body.setPosition({ x: 0, y: 3.4 }); ball.body.setLinearVelocity({ x: 0, y: 0 }); }
     }
     world.on('begin-contact', function (c) {
@@ -283,12 +288,12 @@
       const col = (ua && ua.col) || (ub && ub.col), ball = ua && ua.kind === 'ball' ? a : ub && ub.kind === 'ball' ? b : null;
       if (!col || !ball || col.hit > 0 || col.broken || col.t < 0.5) return;
       const v = ball.getLinearVelocity(), speed = Math.hypot(v.x, v.y);
-      if (speed < 2.4) return;
-      col.hit = 0.7;
+      if (speed < 2.4 || (!s.held && s.t - (s.clang || -9) < 1.5)) return; // відскік від чужої стіни об сусідню — не удар
+      col.hit = 0.7; (ball.getUserData() || {}).leant = col;
       const right = col.num === T().num, kick = { x: v.x, y: v.y };
       if (right) { s.phase = 'boom'; s.phaseT = 0; }
       later.push(function () {
-        if (!right) { s.slips++; ball.setLinearVelocity({ x: -kick.x * 0.5, y: Math.abs(kick.y) * 0.4 + 1 }); emit('clang', { col: col }); return; }
+        if (!right) { s.slips++; s.clang = s.t; ball.setLinearVelocity({ x: -kick.x * 0.5, y: Math.abs(kick.y) * 0.4 + 1 }); emit('clang', { col: col }); return; }
         col.broken = true;
         const at = sceneBodies.indexOf(col.body);
         if (at >= 0) sceneBodies.splice(at, 1);

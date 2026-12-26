@@ -72,6 +72,13 @@ for (let n = 0; n < 18; n++) { const r = play(n, 40); check('навмання р
   check('прикраси: три різні', new Set(core.giftsFor(7)).size === 3);
   check('прикраси зберігаються', core.load(JSON.stringify({ level: 2, gifts: { 1: core.GIFTS[0], 5: '<b>' } })).gifts[1] === core.GIFTS[0] && !core.load('{"gifts":{"5":"<b>"}}').gifts[5]);
 }
+for (const n of [2, 8, 14, 20, 26]) for (const wrong of [0, 1]) for (const pace of [0.02, 0.06]) { // кулю повільно тягнуть просто на стіну: удар є завжди
+  const s = sim.create(core.makeLevel(n)); let ev = [];
+  const run = (sec) => { for (let i = 0; i < sec * 60; i++) { s.layout({ rack: RACK, jib: 6.9 }); ev = ev.concat(s.step(1 / 60).map((q) => q.type)); } };
+  run(1.5);
+  const at = s.cols.map((c) => c.x).filter((x) => (x === s.answer().x) !== !!wrong);
+  at.forEach((x) => { if (ev.includes('boom')) return; ev = []; s.grab(s.items[0]); for (let y = 3.4; y > 1; y -= pace) { s.pull(x, y); run(1 / 60); } run(4); s.release(); run(1.5); check('куля впритул, рівень ' + n + (wrong ? ' чужа' : ' своя') + ' ' + x, ev.filter((e) => e === (wrong ? 'clang' : 'boom')).length === 1); });
+}
 { // вежа справді падає, а блоки повертаються на склад
   const s = sim.create(core.makeLevel(0)); s.layout({ rack: RACK, jib: 9 });
   const run = (sec) => { let e = []; for (let i = 0; i < sec * 60; i++) e = e.concat(s.step(1 / 60)); return e.map((q) => q.type); };
