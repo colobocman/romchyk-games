@@ -67,7 +67,7 @@
   function resize() {
     const w = window.innerWidth, h = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    scr = { w: w, h: h, dpr: dpr };
+    scr = { w: w, h: h, dpr: dpr, top: $('safe').offsetHeight }; // top — смуга з вирізом камери
     cam = null; if (s) layout(0);
     paintBack();
   }
@@ -667,7 +667,7 @@
     bits.forEach(function (b) { ctx.globalAlpha = Math.min(1, b.life * 2); art.dot(X(b.x), Y(b.y), b.r, b.c); }); ctx.globalAlpha = 1;
     ctx.restore();
     // Скільки завдань у рівні вже зроблено.
-    if (state === 'play' && lv.tasks.length > 1) lv.tasks.forEach(function (_, i) { art.dot(scr.w / 2 + (i - (lv.tasks.length - 1) / 2) * 22, 16, 7, i < s.task || (i === s.task && s.phase === 'out') ? '#43a047' : i === s.task ? '#ffb300' : 'rgba(255,255,255,.75)'); });
+    if (state === 'play' && lv.tasks.length > 1) lv.tasks.forEach(function (_, i) { art.dot(scr.w / 2 + (i - (lv.tasks.length - 1) / 2) * 22, 16 + scr.top, 7, i < s.task || (i === s.task && s.phase === 'out') ? '#43a047' : i === s.task ? '#ffb300' : 'rgba(255,255,255,.75)'); });
     if (state === 'win') drawWin();
   }
   function drawWin() {
@@ -687,6 +687,7 @@
     requestAnimationFrame(frame); // першим: один збій кадру не зупиняє гру
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
+    if (scr.w !== window.innerWidth || scr.h !== window.innerHeight) resize(); // iPhone після повороту повідомляє розмір із запізненням
     update(dt);
     draw();
   }
@@ -710,11 +711,13 @@
   canvas.addEventListener('pointerdown', function (e) { try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* штучна подія */ } down(e); });
   canvas.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, up); });
-  window.addEventListener('pointerdown', function () { audio.wake(); }, true);
+  // iPhone зараховує дотик лише тоді, коли палець відпустили: самого pointerdown замало, щоб повернути звук після дзвінка.
+  ['pointerdown', 'pointerup', 'touchend'].forEach(function (n) { window.addEventListener(n, function () { audio.wake(); }, true); });
   ['touchstart', 'touchmove'].forEach(function (n) { canvas.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe($('safe')); // виріз камери міняє місце після повороту
   document.addEventListener('visibilitychange', function () {
     audio.setHidden(document.hidden);
     if (document.hidden) { finger = null; hang = false; if (s) s.release(); } else if (state === 'play') ask(); // нагадуємо завдання

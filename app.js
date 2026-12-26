@@ -341,7 +341,8 @@
     sound();
     if (muted) hush(); else { wake(); say(['Обери гру!']); }
   });
-  window.addEventListener('pointerdown', wake, true);
+  // iPhone зараховує дотик лише тоді, коли палець відпустили.
+  ['pointerdown', 'pointerup', 'touchend'].forEach(function (n) { window.addEventListener(n, wake, true); });
   document.addEventListener('keydown', function (e) {
     if (!cur) { if (e.key === 'Escape') { $('old').hidden = true; if (!$('album').hidden) closeAlbum(); if (!$('prize').hidden) prizeTap(); } return; }
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
