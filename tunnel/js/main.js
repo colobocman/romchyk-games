@@ -493,12 +493,13 @@
   // --- запуск ---
   let last = 0;
   function frame(now) {
+    window.requestAnimationFrame(frame); // першим: один збій кадру не зупиняє гру
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (scr.w !== window.innerWidth || scr.h !== window.innerHeight) resize(); // iPhone після повороту повідомляє розмір із запізненням
     if (!document.hidden && !(root.stats && root.stats.isOpen && root.stats.isOpen())) {
       // Повільний телефон: фізика йде рівними кроками, картинка — як устигає.
       if (state !== 'menu') { const n = dt > 0.025 ? 2 : 1; for (let i = 0; i < n; i++) update(dt / n); draw(); }
     }
-    window.requestAnimationFrame(frame);
   }
   function sound() { $('sound').textContent = audio.isMuted() ? '🔇' : '🔊'; }
   audio.setMuted(read(SOUND) === '0');
@@ -511,7 +512,8 @@
   canvas.addEventListener('pointerdown', function (e) { try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* штучна подія */ } down(e); });
   canvas.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, up); });
-  window.addEventListener('pointerdown', function () { audio.wake(); }, true);
+  // iPhone зараховує дотик лише тоді, коли палець відпустили: самого pointerdown замало, щоб повернути звук після дзвінка.
+  ['pointerdown', 'pointerup', 'touchend'].forEach(function (n) { window.addEventListener(n, function () { audio.wake(); }, true); });
   ['touchstart', 'touchmove'].forEach(function (n) { canvas.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
   ['gesturestart', 'contextmenu'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
   window.addEventListener('resize', resize);
