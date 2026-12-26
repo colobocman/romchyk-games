@@ -218,6 +218,7 @@
         m.pockets.push({ x: (i % cols + 0.5) * w / inRow + (rng() - 0.5) * 0.6, y: p1 + row * 2.75 + (tall ? 0.1 : rng() * 0.35), w: Math.max(1.5, Math.ceil(c / 2) * 0.64 + 0.5), h: 1.45, n: c, r: 0.3, label: String(c) });
       });
       else if (q.type === 'sort') (go < 50 ? q.pockets : q.pockets.slice().sort(function (a, b) { return q.trucks.indexOf(a.key) - q.trucks.indexOf(b.key); })).forEach(function (c, i) { const s = Math.min(5, w / q.pockets.length); m.pockets.push({ x: w / 2 + (i - (q.pockets.length - 1) / 2) * s, y: p1, w: Math.min(2.6, s - 0.7), h: 1.45, n: 7, r: 0.27, key: c.key, pic: c.pic, word: c.word }); });
+      else if (q.type === 'find') m.pockets.push({ x: w / 2, y: deep - 1.45, w: 4.4, h: 2, n: 0, r: 0.27 }); // печера, де чекають на знахідки
       else { // кристали: не тісно й не під самою травою
         const list = shuffled(q.items || [], rng), y0 = top + 1.3, y1 = deep - 0.6;
         for (let i = 0; i < list.length; i++) for (let t = 0; t < 60; t++) {

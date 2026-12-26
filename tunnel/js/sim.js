@@ -180,7 +180,7 @@
       const g = m.gems.find(function (z) { return !z.got && !z.mark && Math.hypot(z.x - x, z.y - y) < (z.label === q.items[s.next] ? 0.95 : 0.65); });
       if (g) {
         if (g.label !== q.items[s.next]) { if (!g.no) { g.no = 0.7; s.misses++; emit('notyet', { gem: g }); } return; }
-        g.mark = true; s.next++; d.path.push([g.x, g.y, g]); emit('mark', { gem: g });
+        g.mark = true; s.next++; news = s.t; d.path.push([g.x, g.y, g]); emit('mark', { gem: g });
         return;
       }
       if (!last || Math.hypot(last[0] - x, last[1] - y) > 0.25) d.path.push([x, y]);
@@ -217,7 +217,7 @@
         else if (t.state === 'ok' && s.phase === 'play') { t.okT = (t.okT || 0) + dt; if (t.okT > 0.7) { leave(t); mend(); } }
       });
       if (s.pots) s.pots.forEach(function (p) { if (p.got >= p.need) p.grown = Math.min(1, p.grown + dt * 1.6); });
-      if (s.phase === 'in' && s.phaseT > 1.1 && s.trucks.every(function (t) { return t.state === 'wait'; })) { s.phase = 'play'; s.phaseT = 0; emit('go'); }
+      if (s.phase === 'in' && s.phaseT > 1.1 && s.trucks.every(function (t) { return t.state === 'wait'; })) { s.phase = 'play'; s.phaseT = 0; news = s.t; emit('go'); }
       if (s.drill && (s.phase === 'play' || s.phase === 'full')) drive(dt);
       s.balls.forEach(function (b) {
         if (b.mode === 'rain') { if (s.phase === 'play' && (b.wait -= dt) < 0) { b.mode = 'free'; pour(b); } }
@@ -247,7 +247,7 @@
           news = s.t; if (sorry) emit('again');
         }
       }
-      if (s.phase === 'play' && s.balls.length) rescue(dt);
+      if (s.phase === 'play') rescue(dt);
       if (s.phase === 'play' && q.type === 'collect') collect(dt);
       if (s.phase === 'full' && s.phaseT > (s.drill ? 0.8 : s.pots ? 1.2 : 0.9)) {
         s.phase = 'out'; s.phaseT = 0;
@@ -263,14 +263,18 @@
     // Рили навсібіч, і кульки лежать там, звідки вже не скотяться: земля сама затягується, це не помилка.
     let look = 0, news = 0; // news — коли востаннє щось доїхало
     function rescue(dt) {
-      if ((look += dt) < 1 || s.idle < 0.5) return;
+      if ((look += dt) < 1) return;
       look = 0;
+      // Черкає навсібіч, а діло не рухається: не чекаємо, доки палець зупиниться.
+      const stale = s.moved && s.idle < 3 && s.t - news > 16;
+      if (stale) { news = s.t; emit('rescue'); if (!s.drill) mend(); return; }
+      if (s.idle < 0.5 || !s.balls.length) return;
       const lost = s.balls.filter(function (b) { return loose(b) && b.still < 0.012; });
       if (lost.length <= (s.pots ? 8 : 0)) return;
       if (s.t - news > 30 || (s.idle > 4 || s.t - news > 12) && lost.filter(function (b) { return !wayFrom(b.x, b.y, b, b.pocket); }).length > (s.pots ? 8 : 0)) { news = s.t; emit('rescue'); mend(); }
     }
     // Рівно стільки: чекаємо, доки все, що викотилось, доїде.
-    let calm = 0;
+    let calm = 0, bad = 0; // bad — скільки секунд відкрито не те
     function collect(dt) {
       const out = s.balls.filter(loose), t = s.trucks[0];
       s.parts = m.pockets.map(function (_, i) { return i; }).filter(function (i) { return s.balls.some(function (b) { return b.pocket === i && (b.truck >= 0 || (loose(b) && b.y > m.pockets[i].y)); }); });
@@ -278,7 +282,8 @@
       const sum = s.parts.reduce(function (a, i) { return a + q.pockets[i]; }, 0);
       if (t.count === q.need && calm > 0.6) { finish(); return; }
       // Уже зайве відкрито, а кульки застрягли — не змушуємо дорити хибний хід.
-      if (s.parts.length && !core.subset(q.pockets, q.need, s.parts) && s.idle > (sum > q.need ? 4 : 7)) { t.no = 0.9; reject(sum > q.need ? 'over' : 'wrong', { truck: t }); }
+      bad = s.parts.length && !core.subset(q.pockets, q.need, s.parts) ? bad + dt : 0;
+      if (bad && (s.idle > (sum > q.need ? 4 : 7) || bad > (sum > q.need ? 6 : 10))) { bad = 0; t.no = 0.9; reject(sum > q.need ? 'over' : 'wrong', { truck: t }); }
     }
 
     // Найкоротший хід від точки до отвору, куди цій кульці можна.

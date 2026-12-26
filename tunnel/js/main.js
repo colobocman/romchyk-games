@@ -31,6 +31,8 @@
   const progress = core.load(read(KEY));
   let state = 'menu'; // menu, play, win, museum
   let t = 0, stateT = 0, lv = null, s = null, m = null, theme = THEMES.earth, scr = null, view = null, taskNo = 0, updateReady = false;
+  let told = false; // «Я допоможу!» вже сказано
+  let trouble = 0; // скільки разів не вийшло: 1 — рука показує хід, 1.5 — земля копається сама
   let bits = [], floats = [], shake = 0, finger = null, helped = false, asked = false, helps = 0, wrongs = 0, auto = null, digSound = 0, spin = 0, fin = null, won = 0;
   let scroll = 0, drag = null, dragged = false, fresh = -1, healing = false;
   const clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
@@ -49,9 +51,9 @@
     if (old && old.w === w && old.h === h && old.dpr === dpr) return;
     [canvas, back, soil, rimC, over, stone].forEach(function (c) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
     if (!s) { if (state === 'museum') paintBack(); return; }
-    // Телефон повернули — те саме завдання на новому плані. Панель браузера сховалась — лише масштаб.
+    // Телефон повернули: якщо вже копали, лишаємо той самий план, лише менший; новий буде з наступного завдання.
     const size = core.size(w / h);
-    if (size.tall !== m.tall && !fin) startTask(taskNo); else { fit(); paintAll(); }
+    if (size.tall !== m.tall && !fin && !s.moved && s.phase !== 'full' && s.phase !== 'out') startTask(taskNo); else { fit(); paintAll(); }
   }
   function fit() {
     const u = Math.min(scr.w / m.w, scr.h / m.h);
@@ -106,7 +108,9 @@
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill();
   }
   function cut(g, less) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; m.pockets.forEach(function (p) { hole(g, p, less); }); g.globalCompositeOperation = 'source-over'; }
-  function carved(x0, y0, x1, y1, r) {
+  let strokes = []; // усе прокопане: після зміни розміру екрана малюємо ходи наново
+  function carved(x0, y0, x1, y1, r) { strokes.push([x0, y0, x1, y1, r]); drawCut(x0, y0, x1, y1, r); }
+  function drawCut(x0, y0, x1, y1, r) {
     [[soil, r * 2], [rimC, r * 2 - 0.22]].forEach(function (q) {
       const g = q[0].getContext('2d');
       put(g); g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineWidth = q[1] * M; g.strokeStyle = '#000';
@@ -132,7 +136,7 @@
     m.holes.forEach(function (h) { const a = (h.x - h.w / 2) * M, b = (h.x + h.w / 2) * M; if (h.shut) { for (let i = 0; i < 6; i++) art.box(a + i * (b - a) / 6, d - 2, (b - a) / 6 - 1, 19, 2, i % 2 ? '#ffca28' : '#37474f'); } else { art.box(a - 7, d - 4, 7, 22, 2, '#ffca28'); art.box(b, d - 4, 7, 22, 2, '#ffca28'); } });
     art.use(ctx);
   }
-  function paintAll() { paintBack(); paintSoil(); paintStone(); }
+  function paintAll() { paintBack(); paintSoil(); strokes.forEach(function (q) { drawCut.apply(null, q); }); paintStone(); }
 
   function spark(x, y, n, colors, power, r) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = (1.2 + Math.random() * 4.4) * (power || 1); bits.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, life: 0.4 + Math.random() * 0.6, c: colors[i % colors.length], r: (r || 4) + Math.random() * 4 }); }
@@ -162,6 +166,7 @@
   }
   function build(q, seed) {
     m = core.makeMap(q, core.size(scr.w / scr.h), seed, lv.hard);
+    strokes = []; trouble = 0; told = false;
     s = sim.create(q, m); s.onCarve = carved;
     for (let i = 0; i < 70 && q.type !== 'find'; i++) { s.step(1 / 60); if (s.phase !== 'in') break; if (i < 40) s.trucks.forEach(function (z) { z.dx = -m.w - 3; z.state = 'in'; }); s.phaseT = 0; } // кульки вляглися ще до показу
     bits = []; floats = []; finger = null; auto = null; helped = asked = false; wrongs = 0; healing = false;
@@ -171,7 +176,7 @@
   const task = function () { return lv.tasks[taskNo]; };
   function ask(queue) {
     const q = task();
-    if (fin) say('Ого, що там усередині?', queue);
+    if (fin) say({ word: 'Подарунок!', collect: 'Нагодуй звірят!', sort: 'Збудуй!' }[lv.type] || 'Ого, що там усередині?', queue);
     else if (q.type === 'word') say([wordKey(q.word), 'Якої літери бракує?'], queue);
     else if (q.type === 'collect') say([pick('Набери рівно стільки кульок!', 'Навантаж рівно стільки!'), q.need + '!'], queue);
     else if (q.type === 'order') say(q.word ? [wordKey(q.word), 'Склади слово!'] : q.back ? 'Від більшого до меншого!' : 'Від меншого до більшого!', queue);
@@ -190,10 +195,10 @@
     } else if (e.type === 'rock') { audio.sfx('clank'); spark(e.rock.x, e.rock.y, 8, GOLD); }
     else if (e.type === 'crack') { audio.sfx('crash'); spark(e.rock.x, e.rock.y, 26, ['#8d99a6', '#cfd8dc', '#5b6772'], 1.3); shake = 0.3; }
     else if (e.type === 'in') { audio.sfx('tick'); if (q.type === 'collect') { if (e.count <= q.need) { if (e.count === q.need || !audio.isSpeaking()) say(e.count + '!'); floats.push({ x: e.truck.x, y: m.deep - 0.4, text: String(e.count), t: 0 }); } } else if (e.count === 1) { audio.sfx('ding'); say(q.type === 'sum' ? q.answer + '!' : e.truck.label); } }
-    else if (e.type === 'wrong') { wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say(q.type === 'collect' ? 'Подумай ще!' : ['Ой, спробуй ще!', 'Подумай ще!', 'Майже! Спробуй ще раз!'][lv.misses % 3]); }
-    else if (e.type === 'over') { wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say('Забагато!'); }
+    else if (e.type === 'wrong') { trouble += 0.5; wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say(q.type === 'collect' ? 'Подумай ще!' : ['Ой, спробуй ще!', 'Подумай ще!', 'Майже! Спробуй ще раз!'][lv.misses % 3]); }
+    else if (e.type === 'over') { trouble += 0.5; wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say('Забагато!'); }
     else if (e.type === 'again') { ask(true); asked = false; }
-    else if (e.type === 'rescue') say('Спробуємо ще раз!');
+    else if (e.type === 'rescue') { trouble++; finger = auto = null; told = trouble >= 1.5; say(told ? 'Я допоможу!' : 'Спробуємо ще раз!'); }
     else if (e.type === 'mend') { healing = true; finger = auto = null; audio.sfx('place'); }
     else if (e.type === 'sorted') { audio.sfx('gift'); const p = m.pockets.filter(function (z) { return z.key === e.truck.label; })[0]; say([cheer(), wordKey(p.word)]); spark(e.truck.x, m.deep + 0.6, 24, PARTY); learned('letter', e.truck.label); }
     else if (e.type === 'shut') { paintStone(); audio.sfx('honk'); }
@@ -221,8 +226,8 @@
   // Завдання на фініші: під землею заховано три знахідки, з них складається скарб для музею.
   function startFinale() {
     build({ type: 'find' }, lv.n * 10 + 7);
-    const rng = core.rngOf(lv.n + 77), spots = [], y0 = m.sky + 1.3, y1 = m.deep - 1.7;
-    for (let i = 0; i < 3; i++) spots.push({ x: m.w * (i + 0.5) / 3 + (rng() - 0.5) * 1.2, y: y0 + rng() * (y1 - y0) });
+    // Дві знахідки обабіч печери, одна над нею.
+    const rng = core.rngOf(lv.n + 77), y0 = m.sky + 1.2, side = (m.w / 2 - 2.2) / 2, spots = [0, 1, 2].map(function (i) { return { x: i === 1 ? m.w / 2 + (rng() - 0.5) * 2 : i ? m.w - Math.max(1.1, side * (0.7 + rng() * 0.6)) : Math.max(1.1, side * (0.7 + rng() * 0.6)), y: y0 + rng() * ((i === 1 ? m.deep - 3.5 : m.deep - 1.3) - y0) }; });
     fin = { end: 0 };
     s.startFind(spots);
     buttons();
@@ -259,6 +264,7 @@
     if (state === 'win') { spark(Math.random() * m.w, m.h * 0.3, 26, PARTY, 1.4); audio.star(1 + Math.floor(Math.random() * 6)); return; }
     if (state !== 'play' || finger || !s) return;
     const p = toWorld(e);
+    if (trouble >= 1.5 && s.phase === 'play') { spark(p[0], p[1], 6, GOLD); return; } // хід уже копається сам
     auto = null;
     if (p[1] < m.sky - 0.2) { ask(); return; } // дотик по дошці — питання ще раз
     finger = { id: e.pointerId, x: p[0], y: p[1] };
@@ -292,11 +298,11 @@
     if (!s) return;
     const evs = s.step(dt);
     for (let i = 0; i < evs.length; i++) { onEvent(evs[i]); if (!s) return; }
-    if (healing && s.phase === 'play') { healing = false; paintSoil(); paintStone(); }
+    if (healing && s.phase === 'play') { healing = false; strokes = []; paintSoil(); paintStone(); }
     if (state === 'win') { if (stateT < 4 && Math.floor(stateT * 3) !== Math.floor((stateT - dt) * 3)) spark(m.w * (0.2 + Math.random() * 0.6), m.h * (0.2 + Math.random() * 0.3), 18, PARTY, 1.3); return; }
     if (fin && fin.end) { if ((fin.end += dt) > 1.5) win(); return; }
     if (state !== 'play' || finger || s.phase !== 'play' && s.phase !== 'find') return;
-    if (audio.isSpeaking() && !auto) s.idle = Math.min(s.idle, 0.5); // думати починаємо, коли завдання дослухано
+    if (audio.isSpeaking() && !auto && !trouble) s.idle = Math.min(s.idle, 0.5); // думати починаємо, коли завдання дослухано
     if (auto) { // земля копається сама там, де щойно вела рука
       const p = auto.path[auto.i], dx = p[0] - auto.x, dy = p[1] - auto.y, l = Math.hypot(dx, dy), st = dt * 5, x = l < st ? p[0] : auto.x + dx / l * st, y = l < st ? p[1] : auto.y + dy / l * st;
       s.dig(auto.x, auto.y, x, y); auto.x = x; auto.y = y;
@@ -304,14 +310,14 @@
       return;
     }
     if (!asked && s.idle > 7) { asked = true; ask(); }
-    if (s.idle > 20) { const a = s.answer(); if (a) { helped = true; say('Я допоможу!'); auto = { path: a, i: 1, x: a[0][0], y: a[0][1] }; } }
+    if (s.idle > (trouble >= 1.5 && s.phase === 'play' ? 1.6 : 20)) { const a = s.answer(); if (a) { helped = true; if (!told) say('Я допоможу!'); told = trouble >= 1.5; auto = { path: a, i: 1, x: a[0][0], y: a[0][1] }; } }
   }
 
   // --- малювання ---
   function drawBoard() {
     const q = task();
     if (fin || state === 'win') return;
-    const y = (m.sky / 2 + 0.02) * M - (m.tall ? 8 : 4), h = m.tall ? 78 : 66, left = Math.max(L() + 14, 10), room = Math.min(W() - 24 - 128 / view.u * M, 420), ok = s.phase === 'full' || s.phase === 'out';
+    const y = (m.sky / 2 + 0.02) * M - (m.tall ? 8 : 4), h = m.tall ? 78 : 66, left = L() + 14, room = Math.min(W() - 24 - 128 / view.u * M, 420), ok = s.phase === 'full' || s.phase === 'out';
     const cells = function (list, pic) { // клітинки: порожня чекає, наступна блимає
       const n = list.length, a = Math.min(50, (room - (pic ? 84 : 26)) / n), w = n * a + (pic ? 84 : 26), x = left + w / 2;
       art.board(x, y, w, h);
@@ -362,7 +368,7 @@
     for (let x = 0; x <= w; x += 9) ctx.lineTo(l + x, y - 7 + (Math.round(x / 9) % 2 ? -6 : 3));
     for (let x = w; x >= 0; x -= 14) ctx.lineTo(l + x, y + 9 + Math.sin(x * 0.09) * 4);
     ctx.fill();
-    for (let x = l + 24; x < l + w; x += 74) { const d = theme.decor[Math.floor(seed() * 4)], q = x + seed() * 34, z = 30 + seed() * 16; if (q > boardEnd) art.pic(d, q, y - z * 0.5 - 3, z); }
+    for (let x = l + 40 + seed() * 60, i = Math.floor(seed() * 4); x < l + w - 20; x += 120 + seed() * 150, i += 1 + Math.floor(seed() * 2)) { const z = 26 + seed() * seed() * 44; if (x > boardEnd + 20 && !(fin && Math.abs(x - m.w * 0.84 * M) < 80)) art.pic(theme.decor[i % 4], x, y - z * 0.45 - 2, z); }
   }
   let boardEnd = 0;
   function hand(x, y) { ctx.font = '62px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#000'; ctx.fillText('👆', x - 24, y); }
@@ -371,7 +377,7 @@
     if (state !== 'play' || finger || auto || s.phase !== 'play' && s.phase !== 'find') { hintPath = null; return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
     const first = taskNo === 0 && (lv.n < 6 && !s.moved || lv.n === 0) || s.phase === 'find' && lv.n < 2 || lv.n < 6 && s.misses === 0 && s.moved && s.idle > 5 && (lv.type === 'garden' || lv.type === 'collect');
-    if (s.idle < (first ? 1.2 : 11)) { hintPath = null; return; }
+    if (s.idle < (trouble >= 1 && s.phase === 'play' ? 0.6 : first ? 1.2 : 11)) { hintPath = null; return; }
     if (!hintPath || t - hintAt > 4) { hintPath = s.answer(); hintAt = t; }
     if (!hintPath) return;
     if (!first) helped = true;
@@ -388,9 +394,9 @@
     s.finds.forEach(function (z, i) {
       if (!z.got !== !got) return;
       const f = lv.find[0], x = z.x * M, y = z.y * M;
-      if (!got) { art.dot(x, y, 36, 'rgba(255,214,0,.25)'); art.pic(f, x, y, 50); return; }
+      if (!got) { art.dot(x, y, 40, 'rgba(255,214,0,.35)'); art.pic(f, x, y, 58); return; }
       const k = clamp((s.t - z.got) / 0.5, 0, 1), e = k * k * (3 - 2 * k), all = fin && fin.end ? clamp((fin.end - 0.6) / 0.7, 0, 1) : 0;
-      const tx = (m.w / 2 + (i - 1) * 1.7 * (1 - all)) * M, ty = (m.sky - 0.9 + all * (m.deep - m.sky) * 0.5) * M;
+      const tx = (m.w / 2 + (i - 1) * 1.7 * (1 - all)) * M, ty = (m.sky - 0.9 + all * (m.deep - 1.4 - m.sky + 0.9)) * M;
       art.pic(f, x + (tx - x) * e, y + (ty - y) * e, 56 + 16 * Math.sin(k * Math.PI));
     });
   }
@@ -414,6 +420,7 @@
     pots(true); // квітка розцвітає поверх зачиненого отвору
     m.rocks.forEach(function (r) { if (!r.broken) art.rock(r, t); });
     if (q.type === 'order') m.gems.forEach(function (g, i) { if (!g.got) art.gem(g, core.COLORS[(i + lv.n) % 6], t, false); });
+    if (fin && state !== 'win') { const c = m.pockets[0], n = s.finds.filter(function (z) { return z.got; }).length; art.den(lv.type, lv.find, c.x * M, (c.y + c.h / 2) * M, n, t, fin.end); art.mole(m.w * 0.84 * M, m.sky * M, t, n); }
     drawBalls(function (b) { return b.truck < 0; });
     drawLand();
     m.pockets.forEach(function (p) { const y = p.y - p.h / 2 - 0.28; if (p.pic) art.plate(p.x * M, y * M, '', p.pic); else if (p.label) art.plate(p.x * M, y * M, p.label); });
@@ -422,7 +429,7 @@
       if (s.drill.path.length > 1) { ctx.setLineDash([3, 14]); art.line([[s.drill.x * M, s.drill.y * M]].concat(s.drill.path.map(function (p) { return [p[0] * M, p[1] * M]; })), 'rgba(255,255,255,.55)', 5); ctx.setLineDash([]); }
       art.drill(lv.car, s.drill.x * M, s.drill.y * M, s.drill.a, s.drill.spin, t, s.drill.busy);
     }
-    if (s.finds) { s.finds.forEach(function (z, i) { if (z.got || state === 'win') return; const k = (t * 0.9 + i * 0.33) % 1; ctx.globalAlpha = Math.sin(k * Math.PI); ctx.save(); ctx.translate(z.x * M, z.y * M); art.star(0, 0, 13 + 7 * k); ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }); }
+    if (s.finds) { s.finds.forEach(function (z, i) { if (z.got || state === 'win') return; if (s.soilAt(z.x, z.y) < 0) return; art.buried(lv.find[0], z.x * M, z.y * M, t + i * 0.7); }); }
     bits.forEach(function (b) { ctx.globalAlpha = Math.min(1, b.life * 2.5); art.dot(b.x * M, b.y * M, b.r, b.c); }); ctx.globalAlpha = 1;
     floats.forEach(function (f) { ctx.globalAlpha = 1 - f.t * f.t; art.text(f.text, f.x * M, (f.y - f.t * 1.2) * M, 56, '#fff', '#1d6fb8'); }); ctx.globalAlpha = 1;
     if (s.finds && state !== 'win') drawFinds(true);

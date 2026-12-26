@@ -116,5 +116,55 @@
     box(x - w / 2, y - w / 2, w, w * 0.94, 11, '#fff8e1', '#a1622f', 4);
     if (pic) art.pic(pic, x, y + 1, 40); else art.text(str, x, y + 1, 34, '#1d3557');
   };
+  // Темний обрис картинки: видно, що там щось є, але не видно що.
+  const shades = {};
+  function shadow(str, x, y, size) {
+    if (!shades[str]) {
+      const e = shades[str] = document.createElement('canvas'), g = e.getContext('2d');
+      e.width = e.height = 200; g.font = '150px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, 100, 106);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 200);
+    }
+    c.drawImage(shades[str], x - size * 0.667, y - size * 0.7, size * 1.333, size * 1.333);
+  }
+  // Захована знахідка: горбок світиться, крізь землю видно обрис.
+  art.buried = function (str, x, y, t) {
+    const k = 0.5 + Math.sin(t * 4) * 0.5, q = 1 + k * 0.1;
+    c.save(); c.translate(x, y);
+    dot(0, 0, 46 * q, 'rgba(255,241,118,.3)'); dot(0, 0, 36 * q, 'rgba(255,241,118,.45)');
+    c.globalAlpha = 0.85; shadow(str, 0, 0, 44 * q); c.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { const a = t * 0.9 + i * 1.57; c.save(); c.translate(Math.cos(a) * 46, Math.sin(a) * 46); art.star(0, 0, 9 + 5 * Math.sin(t * 5 + i * 1.6)); c.fillStyle = '#ffd600'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); }
+    c.restore();
+  };
+  // Печера з мешканцем: у кожної місії свій. (x, y) — середина підлоги, n — скільки вже знайдено.
+  art.den = function (type, find, x, y, n, t, end) {
+    const hop = Math.abs(Math.sin(t * (n ? 6 : 3))) * (4 + n * 4), sx = x - 62, bx = x + 60;
+    dot(x, y - 46, 86, 'rgba(255,214,102,.16)');
+    if (type === 'collect') art.pic(find[1], sx, y - 40 - hop, 74); // голодний звір чекає
+    else if (type === 'sum') { // скриня із замком
+      const up = end ? 16 : 0;
+      box(sx - 40, y - 46, 80, 42, 6, '#a1622f', '#5d3512', 4); box(sx - 42, y - 70 - up, 84, 28, 12, '#c17a3d', '#5d3512', 4);
+      box(sx - 26, y - 46, 8, 42, 1, '#ffca28'); box(sx + 18, y - 46, 8, 42, 1, '#ffca28'); box(sx - 10, y - 52, 20, 22, 5, '#ffca28', '#a97400', 3); dot(sx, y - 42, 3.5, '#5d3512');
+    } else { // обрис того, що складеться
+      if (type === 'order' || type === 'garden') { c.beginPath(); c.ellipse(sx, y - 6, 50, 13, 0, 0, 7); c.fillStyle = type === 'order' ? '#c79a5b' : '#6d4427'; c.fill(); }
+      else box(sx - 46, y - 14, 92, 12, 4, type === 'word' ? '#ec407a' : '#90a4ae', shade, 3);
+      c.globalAlpha = 0.35 + n * 0.12; shadow(find[1], sx, y - 48 - hop * 0.3, 72); c.globalAlpha = 1;
+      art.text('?', sx, y - 46 - hop * 0.3, 40, '#fff', '#5d3512');
+    }
+    // табличка: скільки ще треба
+    box(bx - 38, y - 78, 78, 62, 10, '#fff8e1', '#a1622f', 4);
+    for (let i = 0; i < 3; i++) { const px = bx - 21 + i * 22; dot(px, y - 34, 7, i < n ? '#43a047' : '#e0c890'); }
+    art.pic(find[0], bx, y - 58, 30);
+  };
+  // Кріт визирає з купки землі й радіє знахідкам.
+  art.mole = function (x, y, t, n) {
+    const up = clamp01(Math.sin(t * 1.3) * 1.6 + 0.9 + n * 0.3) * 34;
+    c.save(); c.beginPath(); c.rect(x - 50, y - 90, 100, 88); c.clip();
+    box(x - 21, y - up - 6, 42, 60, 20, '#5d4a45', '#3b2d29', 3); c.beginPath(); c.ellipse(x, y - up + 18, 13, 9, 0, 0, 7); c.fillStyle = '#d7b9a8'; c.fill();
+    eyes(x, y - up + 5, 5, [-0.7, 0.8]); dot(x, y - up + 14, 5, '#ff8a9a');
+    line([[x - 20, y - up + 26], [x - 30, y - up + 14 - (n ? 12 : 0)]], '#5d4a45', 8); line([[x + 20, y - up + 26], [x + 30, y - up + 14 - (n ? 12 : 0)]], '#5d4a45', 8);
+    c.restore();
+    c.beginPath(); c.ellipse(x, y + 2, 42, 14, 0, Math.PI, 0); c.fillStyle = '#7a4a26'; c.fill();
+  };
+  const clamp01 = function (v) { return Math.max(0, Math.min(1, v)); };
   root.art = art;
 })(window.RG = window.RG || {});
