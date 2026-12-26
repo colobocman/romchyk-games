@@ -75,7 +75,7 @@ function play(n, mad, tall) { // mad — стільки секунд дитин�
   }
   return { s, seen, t };
 }
-for (let n = 0; n < 36; n++) { const r = play(n, 0); check('рівень ' + n + ' проходиться без помилок', r.s.done && r.s.stars() === 3); }
+for (let n = 0; n < 64; n++) { const r = play(n, 0); check('рівень ' + n + ' проходиться без помилок', r.s.done && r.s.stars() === 3); }
 for (let n = 0; n < 48; n++) { const r = play(n, 0, true); check('сторч рівень ' + n + ' проходиться без помилок', r.s.done && r.s.stars() === 3); }
 for (let n = 0; n < 24; n++) { const r = play(n, 40); check('навмання рівень ' + n + ' не ламається', !r.lost && r.s.done && r.s.stars() >= 1); }
 { // вагонам, вагам і складності
@@ -97,10 +97,10 @@ for (const n of [2, 10, 18, 26, 34]) for (const wrong of [0, 1]) for (const pace
   s.grab(wall); for (let i = 0; i < 120; i++) { s.pull(0.3, 5); run(1 / 60); } s.release(); run(1);
   check('деталь опустилась сама', wall.state === 'locked' && s.slips === 0);
 }
-for (const every of [0.3, 0.7, 1.9]) { // висока вежа: дотики не дивлячись усе одно ведуть угору
-  const s = sim.create(core.makeLevel(7)); let row = 0, worst = 0, time = 0, next = 0;
+for (const level of [7, 15, 23, 31, 39, 47, 55]) for (const every of [0.3, 0.7, 1.9]) { // висока вежа: дотики не дивлячись усе одно ведуть угору
+  const s = sim.create(core.makeLevel(level)); let row = 0, worst = 0, time = 0, next = 0;
   while (!s.done && time < 200) { s.layout({ rack: RACK, jib: 9 }); s.step(1 / 60).forEach((e) => { if (e.type === 'miss') worst = Math.max(worst, ++row); if (e.type === 'stacked') row = 0; }); time += 1 / 60; if (time > next) { next = time + every; s.drop(); } }
-  check('висока вежа дотиками щоразу через ' + every + ' с: ' + worst + ' повз поспіль', s.done && worst <= 3);
+  check('висока вежа ' + level + ' дотиками щоразу через ' + every + ' с: ' + worst + ' повз поспіль', s.done && worst <= 3);
 }
 { // вежа справді падає, а блоки повертаються на склад
   const s = sim.create(core.makeLevel(0)); s.layout({ rack: RACK, jib: 9 });
@@ -121,7 +121,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const voice = require('../js/voice-data.js'), main = read('js/main.js'), html = read('index.html'), sw = read('sw.js');
 const spare = [...main.matchAll(/pick\(('[^)]*')\)/g)].map((m) => m[1].split("', '").map((x) => x.replace(/'/g, ''))); // чекають запису, мають запасну фразу
 spare.forEach((a) => check('запасна фраза: ' + a, voice[a[a.length - 1]]));
-const may = new Set(spare.flatMap((a) => a.slice(0, -1)).concat('Прямокутник!', 'Круг!', 'Трикутник!')); // назви фігур: доки не начитано, мовчать
+const may = new Set(spare.flatMap((a) => a.slice(0, -1)).concat('Прямокутник!', 'Круг!', 'Трикутник!', 'Збери торт!', 'Збери бургер!', 'Обережно, вітер!', 'Дві вежі!', 'Вежа на кораблі!')); // назви фігур: доки не начитано, мовчать
 [...main.matchAll(/'([А-ЯІЇЄҐ][^']*(?:!|\?|\.\.\.))'/g)].forEach((m) => { if (!may.has(m[1])) check('запис: ' + m[1], voice[m[1]]); });
 const words = core.WORDS.concat(...Object.values(core.PORT)).map((w) => w[0]);
 const mute = [...new Set(words)].filter((w) => !voice[w[0] + w.slice(1).toLowerCase() + '!']);

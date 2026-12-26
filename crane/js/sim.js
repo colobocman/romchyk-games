@@ -89,8 +89,10 @@
           s.wreck = [];
           const ball = s.items[0].body;
           ball.setPosition({ x: 0, y: 3.5 }); ball.setLinearVelocity({ x: 0, y: 0 }); s.rope.setMaxLength(Math.max(1, s.jib - 3.4)); pivot.setPosition({ x: 0, y: s.jib });
-          [5, 4, 3].forEach(function (n, row) { for (let i = 0; i < n; i++) {
-            const q = world.createBody({ type: 'dynamic', position: { x: (i - (n - 1) / 2) * 0.86, y: 0.41 + row * 0.81 }, angularDamping: 0.4 });
+          // Щоразу інша споруда: піраміда, мур, дві вежі, замок. Ряди знизу вгору, у ряду — місця ящиків.
+          const pile = [[[-2, -1, 0, 1, 2], [-1.5, -0.5, 0.5, 1.5], [-1, 0, 1]], [[-1.5, -0.5, 0.5, 1.5], [-1.5, -0.5, 0.5, 1.5], [-1.5, -0.5, 0.5, 1.5]], [[-2.2, -1.2, 1.2, 2.2], [-2.2, -1.2, 1.2, 2.2], [-2.2, -1.2, 1.2, 2.2]], [[-2, -1, 0, 1, 2], [-2, -1, 0, 1, 2], [-2, 0, 2]]][Math.floor(lv.n / core.TYPES.length) % 4];
+          pile.forEach(function (list, row) { const n = list.length; for (let i = 0; i < n; i++) {
+            const q = world.createBody({ type: 'dynamic', position: { x: list[i] * 0.86, y: 0.41 + row * 0.81 }, angularDamping: 0.4 });
             q.createFixture({ shape: new P.Box(0.4, 0.4), density: 0.35, friction: 0.6, restitution: 0.1 });
             q.home = { x: q.getPosition().x, y: q.getPosition().y }; q.no = row * 5 + i;
             s.wreck.push(q); sceneBodies.push(q);
@@ -131,7 +133,8 @@
       } else if (type === 'stack') {
         fill(t.items, 'block');
         s.items.forEach(function (i) { i.state = 'wait'; });
-        s.level = 1; s.mid = 0; s.auto = false; s.swing = 0;
+        s.level = s.land = 1; s.mid = 0; s.auto = false; s.swing = 0; s.lost = 0; s.sway = 0; s.gust = 0;
+        s.pads = t.look === 'twin' ? [{ x: -1.75, top: 1 }, { x: 1.75, top: 1 }] : [{ x: 0, top: 1 }]; s.pad = s.pads[0]; s.mid = s.pad.x;
         next();
       }
       emit('task');
@@ -146,22 +149,32 @@
       emit('drop', { it: it });
       return true;
     };
-    function stackStep(dt) {
+function stackStep(dt) {
+      const look = T().look;
       s.swing += dt * T().speed * (s.lost > 1 ? 0.6 : 1); // двічі повз — гойдається повільніше й ближче
+      // Корабель хитає всю вежу, вітер зносить блок, поки той падає.
+      const sway = look === 'boat' ? Math.sin(s.t * 0.7) * 0.85 : 0;
+      s.items.forEach(function (it) { if (it.state === 'placed') it.x += sway - s.sway; });
+      s.sway = sway; s.mid = s.pad.x + sway; s.land = s.pad.top;
+      s.gust = look === 'wind' ? Math.sin(s.t * 0.45) : 0;
       s.items.forEach(function (it) {
         if (it.state === 'swing') {
           const reach = Math.min(1, it.t * 2);
-          it.wide = it.wide || (s.lost > 1 ? 1.5 : 2.7); it.x = (s.lost > 1 ? s.mid : 0) + Math.sin(s.swing * 1.5) * it.wide; it.y = s.level + 3.1 + (1 - reach) * 1.5; it.a = Math.cos(s.swing * 1.5) * 0.09;
+          it.wide = it.wide || (s.lost > 1 ? 1.5 : 2.7); it.x = (s.lost > 1 ? s.mid : 0) + Math.sin(s.swing * 1.5) * it.wide; it.y = s.level + 2.6 + it.h / 2 + (1 - reach) * 1.5; it.a = Math.cos(s.swing * 1.5) * 0.09;
           s.hook.x = it.x; s.hook.y = it.y + it.h / 2;
           if (s.auto && Math.abs(it.x - s.mid) < 0.12) s.drop(true);
         } else if (it.state === 'fall') {
-          it.v += 15 * dt; it.y -= it.v * dt; it.a *= 0.9;
-          const off = it.x - s.mid;
-          if (!it.miss && it.y - it.h / 2 <= s.level) {
-            if (Math.abs(off) > 1.45) { it.miss = true; it.wide = 0; s.slips++; s.lost = (s.lost || 0) + 1; emit('miss', { it: it }); return; }
-            const spot = Math.abs(off) < 0.22;
-            it.y = s.level + it.h / 2; it.a = 0; if (spot) it.x = s.mid; else it.x = clamp(s.mid + off * 0.55, -1.5, 1.5);
-            s.lost = s.lost > 2 ? 2 : 0; s.mid = it.x; s.level += it.h; setState(it, 'placed');
+          it.v += 15 * dt; it.y -= it.v * dt; it.a *= 0.9; if (!it.miss) it.x += s.gust * dt * 1.3;
+          const off = it.x - s.mid, pad = s.pad;
+          if (!it.miss && it.y - it.h / 2 <= pad.top) {
+            if (Math.abs(off) > (look === 'cake' ? 1.6 : 1.45)) { it.miss = true; it.wide = 0; s.slips++; s.lost++; emit('miss', { it: it }); return; }
+            const spot = Math.abs(off) < 0.22, home = s.pads.length > 1 ? (pad === s.pads[0] ? -1.75 : 1.75) : 0;
+            it.y = pad.top + it.h / 2; it.a = 0;
+            pad.x = spot ? pad.x : clamp(pad.x + off * (look === 'cake' ? 0.3 : 0.55), home - (home ? 0.5 : 1.5), home + (home ? 0.5 : 1.5));
+            it.x = pad.x + sway; pad.top += it.h;
+            s.lost = s.lost > 2 ? 2 : 0; setState(it, 'placed');
+            s.level = Math.max.apply(null, s.pads.map(function (p) { return p.top; }));
+            s.pad = s.pads.slice().sort(function (a, b) { return a.top - b.top; })[0]; s.mid = s.pad.x + sway; s.land = s.pad.top;
             s.run = spot ? (s.run || 0) + 1 : 0;
             emit('stacked', { it: it, spot: spot, run: s.run });
             if (it.num === T().floors) finishTask(1.6); else next();
@@ -169,7 +182,7 @@
         }
       });
     }
-    function finishTask(wait) { s.phase = 'out'; s.phaseT = 0; s.outWait = wait; if (s.held && s.held.kind !== 'ball') back(s.held); else letGo(); emit('taskdone'); }
+        function finishTask(wait) { s.phase = 'out'; s.phaseT = 0; s.outWait = wait; if (s.held && s.held.kind !== 'ball') back(s.held); else letGo(); emit('taskdone'); }
     function nextTask() {
       s.task++;
       if (s.task < lv.tasks.length) { openTask(); return; }
