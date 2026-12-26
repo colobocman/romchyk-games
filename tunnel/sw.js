@@ -1,4 +1,4 @@
-const CACHE = 'rd-v2';
+const CACHE = 'rd-v3';
 const FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
