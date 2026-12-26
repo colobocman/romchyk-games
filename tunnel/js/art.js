@@ -60,6 +60,17 @@
       art.text(label, 0, -43, label.length > 1 ? 34 : 44, '#1d3557');
     }
   };
+  // Повна вантажівка радіє: спалахують фари, з даху визирає водій-звірятко й махає лапкою. k (0–1) — наскільки визирнув.
+  art.joy = function (car, w, pic, k, flash, t) {
+    const x = w * 25 + 2, nose = car.cab === 'nose', cx = x + (nose ? 17 : 23), top = car.cab === 'high' ? -76 : -70, lx = x + (nose ? 49 : 45);
+    if (flash) { poly([[lx, -28], [lx + 62, -44], [lx + 62, -4], [lx, -20]], 'rgba(255,245,157,.5)'); dot(lx, -24, 9, '#fffde7'); }
+    if (k <= 0) return;
+    c.save(); c.beginPath(); c.rect(cx - 60, top - 70, 120, 70); c.clip();
+    const y = top + 22 - 38 * k, a = -0.9 + Math.sin(t * 16) * 0.45;
+    line([[cx + 13, y + 12], [cx + 13 + Math.cos(a) * 22, y + 12 + Math.sin(a) * 22]], '#fff', 11); line([[cx + 13, y + 12], [cx + 13 + Math.cos(a) * 22, y + 12 + Math.sin(a) * 22]], '#a1622f', 7); dot(cx + 13 + Math.cos(a) * 23, y + 12 + Math.sin(a) * 23, 6, '#ffcc80');
+    art.pic(pic, cx, y, 36);
+    c.restore();
+  };
   art.ball = function (x, y, r, color, pic, a) {
     dot(x, y, r, color); 
     if (pic) { dot(x, y, r * 0.86, '#fff'); art.pic(pic, x, y + r * 0.08, r * 1.45); return; }

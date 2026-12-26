@@ -210,8 +210,8 @@
     else if (e.type === 'again') { ask(true); asked = false; }
     else if (e.type === 'rescue') { trouble++; finger = auto = null; told = trouble >= 1.5; say(told ? 'Я допоможу!' : 'Спробуємо ще раз!'); }
     else if (e.type === 'mend') { healing = true; finger = auto = null; audio.sfx('place'); }
-    else if (e.type === 'sorted') { audio.sfx('gift'); const p = m.pockets.filter(function (z) { return z.key === e.truck.label; })[0]; say([cheer(), wordKey(p.word)]); spark(e.truck.x, m.deep + 0.6, 24, PARTY); learned('letter', e.truck.label); }
-    else if (e.type === 'shut') { paintStone(); audio.sfx('honk'); }
+    else if (e.type === 'sorted') { audio.sfx('gift'); const p = m.pockets.filter(function (z) { return z.key === e.truck.label; })[0]; say([cheer(), wordKey(p.word)]); spark(e.truck.x, m.deep + 0.6, 24, PARTY); rejoice(e.truck); learned('letter', e.truck.label); }
+    else if (e.type === 'shut') { paintStone(); if (!e.truck.joy) audio.sfx('honk'); }
     else if (e.type === 'drop' && q.type === 'feed') { audio.sfx('tick'); spark(e.pot.x, m.deep + 0.5, 5, GOLD, 0.7); }
     else if (e.type === 'drop') { if (Math.random() < 0.6) audio.sfx('drip'); spark(e.pot.x, m.deep + 0.7, 2, WATER, 0.6); }
     else if (e.type === 'bloom') { audio.sfx('gift'); say(e.n + '!'); spark(e.pot.x, m.deep + 0.6, 26, PARTY); paintStone(); }
@@ -229,8 +229,8 @@
       if (q.type === 'word') { learned('letter', q.answer); if (root.stats) root.stats.word(q.word); }
       else if (q.type === 'sum') learned('math', q.full); else if (q.type === 'collect') learned('math', '= ' + q.need);
       else if (q.type === 'sort') { const z = s.trucks.filter(function (x) { return x.state === 'ok'; })[0]; if (z) learned('letter', z.label); }
-      s.trucks.forEach(function (z) { if (z.count) spark(z.x, m.deep + 0.6, 30, PARTY, 1.3); });
-    } else if (e.type === 'leave') { audio.sfx(s.trucks.length ? 'honk' : 'ding'); if (s.trucks.length) say('Поїхали!', true); }
+      s.trucks.forEach(function (z) { if (z.count && !z.joy) { spark(z.x, m.deep + 0.6, 24, PARTY, 1.3); rejoice(z); } });
+    } else if (e.type === 'leave') { audio.sfx(s.trucks.length ? 'chug' : 'ding'); if (s.trucks.length) say('Поїхали!', true); }
     else if (e.type === 'find') { audio.sfx('gift'); audio.star(e.n); say(e.n + '!'); spark(e.find.x, e.find.y, 24, GOLD, 1.2); if (e.n === s.finds.length) { fin.end = 0.001; finger = auto = null; } }
     else if (e.type === 'done') { if (fin) win(); else if (taskNo < lv.tasks.length - 1) startTask(taskNo + 1); else startFinale(); }
   }
@@ -363,7 +363,7 @@
     const q = task();
     s.balls.forEach(function (b) {
       if (b.mode === 'pop' || b.mode === 'rain' || !test(b)) return;
-      const dx = b.truck >= 0 ? s.trucks[b.truck].dx : 0, x = (b.x + dx) * M, y = b.y * M, r = b.r * M;
+      const z = s.trucks[b.truck], x = (b.x + (z ? z.dx : 0)) * M, y = b.y * M - (z ? hopOf(z) : 0), r = b.r * M;
       if (q.show) { ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); art.pic(q.show, 0, 0, r * 2.05); ctx.restore(); return; }
       if (q.needs) { art.dot(x, y, r * 1.45, 'rgba(79,195,247,.5)'); art.dot(x, y, r, '#29b6f6'); art.dot(x - 2.5, y - 3, r * 0.3, 'rgba(255,255,255,.85)'); return; }
       const p = m.pockets[b.pocket];
@@ -373,12 +373,19 @@
   function drawTruck(z, front) {
     if (z.dx > m.w + 6) return;
     const q = task(), look = [0, -0.9];
-    ctx.save(); ctx.translate((z.x + z.dx) * M + (z.no ? Math.sin(t * 38) * 5 : 0), m.road * M);
+    ctx.save(); ctx.translate((z.x + z.dx) * M + (z.no ? Math.sin(t * 38) * 5 : 0), m.road * M - hopOf(z));
     if (!front) art.truckBack(carOf(z.i), z.w);
     else art.truckFront(carOf(z.i), z.w, z.label, { spin: z.dx * 2.6, look: z.no ? [Math.sin(t * 30), 0] : look, part: q.type === 'collect' ? z.count / q.need : q.type === 'sort' ? z.count / 5 : z.count / (q.goal || sim.NEED), sad: z.no > 0, happy: z.count > 0, t: t });
     ctx.restore();
   }
   // Головна машина рівня попереду, решта — із гаража: щоб було видно, що їх кілька різних.
+  const DRIVERS = ['🐶', '🐱', '🐻', '🐰', '🦊', '🐵', '🐼', '🐯', '🐸'];
+  const hopOf = function (z) { const k = z.joy ? s.t - z.joy : 9; return k < 0.7 ? Math.abs(Math.sin(k / 0.7 * Math.PI * 2)) * (k < 0.35 ? 20 : 10) : 0; };
+  // Вантажівка повна: стрибок, гудок, фари, кілька кульок-іскор — і поїхала, нікого не затримує.
+  function rejoice(z) {
+    z.joy = s.t; audio.sfx('honk');
+    for (let i = 0; i < 6; i++) bits.push({ x: z.x + (i - 2.5) * 0.3, y: m.road - 1.3, vx: (i - 2.5) * 0.9, vy: -6 - Math.random() * 2, life: 1, c: core.COLORS[i], r: 9 });
+  }
   function carOf(i) { return core.CARS[(lv.n + i * 4) % core.CARS.length]; }
   function drawLand() {
     const l = L(), w = W(), y = m.sky * M, seed = core.rngOf(lv.n + 900);
@@ -436,6 +443,7 @@
     if (healing && s.heal > 0) sheetOn(over, s.heal);
     folk.forEach(function (z) { if (s.soilAt(z.x, z.y) > 0.05) art.critter(z, t, Math.max(0, z.k || 0)); });
     sheetOn(stone);
+    s.trucks.forEach(function (z) { if (!z.joy || z.dx > m.w + 6) return; const k = s.t - z.joy; ctx.save(); ctx.translate((z.x + z.dx) * M, m.road * M - hopOf(z)); art.joy(carOf(z.i), z.w, DRIVERS[(lv.n + z.i * 4) % DRIVERS.length], clamp(k * 5, 0, 1), k < 0.9 && k * 3 % 1 < 0.6, t); ctx.restore(); });
     pots(true); // квітка розцвітає поверх зачиненого отвору
     m.rocks.forEach(function (r) { if (!r.broken) art.rock(r, t); });
     if (q.type === 'drive') m.gems.forEach(function (g, i) { if (!g.got) art.buried(q.show, g.x * M, g.y * M, t + i * 0.7); });
