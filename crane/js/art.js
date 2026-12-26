@@ -187,6 +187,11 @@
   art.picture = function (p, t) { p.parts.forEach(function (q) { c.save(); c.translate(q[1] * 50, -q[2] * 50); art.shape(q[0], q[3] * 50, q[4] * 50, q[5]); c.restore(); }); art.face(p.face[0] * 50, -p.face[1] * 50, 8, t); };
   art.lamp = function (x, on) { box(x - 3, -74, 6, 82, 3, '#546e7a'); dot(x, -78, 10, on ? '#fff59d' : '#cfd8dc'); if (on) { dot(x, -78, 24, 'rgba(255,241,118,.35)'); dot(x, -78, 44, 'rgba(255,241,118,.16)'); } };
   // --- моє місто: будівля за номером рівня, низ у (0, 0) ---
+  // Веселка дугою: r — зовнішній радіус, w — товщина смуги.
+  art.rainbow = function (x, y, r, w) {
+    ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#29b6f6', '#7e57c2'].forEach(function (col, j) { c.strokeStyle = col; c.lineWidth = w + 0.5; c.beginPath(); c.arc(x, y, r - j * w, Math.PI, 0); c.stroke(); });
+  };
+  const built = {}; // вежі міста, складені один раз
   art.house = function (type, n, t) {
     const rng = function (k) { return Math.abs(Math.sin(n * 12.9 + k * 78.2) * 43758.5) % 1; }, col = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d', '#4dd0e1'][n * 3 % 7], on = function (k) { return rng(k + 50) > 0.35 ? '#fff3b0' : '#90caf9'; };
     if (type === 'tower') {
@@ -208,6 +213,19 @@
     } else if (type === 'puzzle') { // картинка з фігур на постаменті
       const p = root.core.PICTURES[n >> 3 ? ((n >> 3) * 2 - 1) % root.core.PICTURES.length : 0];
       box(-72, -14, 144, 14, 5, '#b0bec5', '#78909c', 3); c.save(); c.translate(0, -13); c.scale(0.68, 0.68); art.picture(p, t + n); c.restore();
+    } else if (type === 'stack' && n > 8) { // та сама вежа, яку дитина щойно збудувала
+      const task = built[n] || (built[n] = root.core.makeLevel(n).tasks[0]), look = task.look, twin = look === 'twin', tops = twin ? [0, 0] : [look === 'boat' ? 56 : look === 'cake' || look === 'burger' ? 50 : 0];
+      c.save(); c.scale(0.62, 0.62); if (look === 'boat') { art.boat(t); c.translate(Math.sin(t * 0.8 + n) * 7, 0); art.hull(); }
+      if (look === 'cake' || look === 'burger') { box(-30, -40, 60, 40, 4, '#90a4ae'); box(-105, -50, 210, 14, 7, '#eceff1', '#90a4ae', 3); }
+      task.items.forEach(function (it, i) {
+        const q = twin ? i % 2 : 0, h = it.h * 50, w = it.w * 50, x = twin ? (q ? 70 : -70) : look === 'wind' ? Math.sin(i * 1.9) * 12 : 0;
+        const one = Object.assign({}, it, { color: it.color || ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d'][(i + n) % 6] });
+        c.save(); c.translate(x, -tops[q] - h / 2);
+        if (one.look) stackItem(one, w, h); else { box(-w / 2, -h / 2, w, h - 1, 5, one.color, shade, 3); [-0.3, 0, 0.3].forEach(function (k, j) { box(w * k - 10, -h / 2 + 13, 20, 23, 4, on(i * 3 + j)); }); }
+        c.restore(); tops[q] += h;
+      });
+      if (twin) art.rainbow(0, -tops[0], 94, 8); else art.pic(task.crown, 0, -tops[0] - 26, 58);
+      c.restore();
     } else if (type === 'stack') { // хмарочос із різнобарвних поверхів
       const f = 6 + (n >> 3) % 4;
       for (let i = 0; i < f; i++) { const x = (rng(i) - 0.5) * 16, k = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d'][(i + n) % 6]; box(x - 44, -28 * (i + 1), 88, 27, 4, k, shade, 2); [-26, 0, 26].forEach(function (q, j) { box(x + q - 7, -28 * (i + 1) + 7, 14, 13, 3, on(i * 3 + j)); }); }
