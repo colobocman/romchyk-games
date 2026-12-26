@@ -96,9 +96,6 @@
       g.fill();
     }
     for (let i = 0; i < w * (low - top) / 5200; i++) art.dot(l + rng() * w, top + 18 + rng() * (low - top - 26), 2 + rng() * 5, i % 3 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.16)');
-    g.globalAlpha = 0.22;
-    for (let i = 0; i < 5; i++) art.pic(['🦴', '🐚', '🍂', '🐌', '🐾'][i], l + w * (i + 0.2 + rng() * 0.6) / 5, top + 60 + rng() * (low - top - 100), 26);
-    g.globalAlpha = 1;
     cut(h, 6); cut(g, 0);
     o.drawImage(rimC, 0, 0); o.drawImage(soil, 0, 0);
     art.use(ctx);
@@ -164,12 +161,23 @@
     say(pick('Копай тунель!', 'Поїхали!'));
     setState('play');
   }
+  // Мешканці землі: на гру не впливають, лише відгукуються, коли поруч копають.
+  let folk = [], mole = null, folkSound = 0;
+  function stir(x, y) {
+    folk.forEach(function (z) {
+      if (z.k > 0 || t - (z.at || -9) < 2.5 || Math.hypot(z.x - x, z.y - y) > 1.5 || s.soilAt(z.x, z.y) < 0.05) return;
+      z.k = 1; z.at = t;
+      if (t - folkSound > 1.2 && !audio.isSpeaking()) { folkSound = t; audio.sfx(z.kind === 'worm' ? 'pop' : 'tick'); }
+      if (!fin && (!mole || t - mole.at > 9)) mole = { x: z.x, at: t };
+    });
+  }
   function build(q, seed) {
     m = core.makeMap(q, core.size(scr.w / scr.h), seed, fin ? fin.q.hard : lv.hard);
     strokes = []; trouble = 0; told = false;
     s = sim.create(q, m); s.onCarve = carved;
     for (let i = 0; i < 70 && q.type !== 'find'; i++) { s.step(1 / 60); if (s.phase !== 'in') break; if (i < 40) s.trucks.forEach(function (z) { z.dx = -m.w - 3; z.state = 'in'; }); s.phaseT = 0; } // кульки вляглися ще до показу
     bits = []; floats = []; finger = null; auto = null; helped = asked = false; wrongs = 0; healing = false;
+    folk = core.critters(m, q.type, seed); mole = null;
     fit(); paintAll();
   }
   function startTask(i) { taskNo = i; build(lv.tasks[i], lv.n * 10 + i); }
@@ -191,6 +199,7 @@
     const q = task();
     if (e.type === 'go') { if (!fin) ask(taskNo === 0); }
     else if (e.type === 'dig' || e.type === 'drill') {
+      stir(e.x, e.y);
       if (t - digSound > 0.09) { digSound = t; audio.sfx(e.type === 'dig' ? 'dig' : 'chug'); spark(e.x, e.y, 3, [theme.soil[0], theme.soil[1], theme.rim], 0.7); }
     } else if (e.type === 'rock') { audio.sfx('clank'); spark(e.rock.x, e.rock.y, 8, GOLD); }
     else if (e.type === 'crack') { audio.sfx('crash'); spark(e.rock.x, e.rock.y, 26, ['#8d99a6', '#cfd8dc', '#5b6772'], 1.3); shake = 0.3; }
@@ -234,6 +243,7 @@
     // Дві знахідки обабіч печери, одна над нею.
     const rng = core.rngOf(lv.n + 77), y0 = m.sky + 1.2, side = (m.w / 2 - 2.2) / 2, spots = [0, 1, 2].map(function (i) { return { x: i === 1 ? m.w / 2 + (rng() - 0.5) * 2 : i ? m.w - Math.max(1.1, side * (0.7 + rng() * 0.6)) : Math.max(1.1, side * (0.7 + rng() * 0.6)), y: y0 + rng() * ((i === 1 ? m.deep - 3.5 : m.deep - 1.3) - y0) }; });
     s.startFind(spots);
+    folk = core.critters(m, 'find', lv.n, spots);
     ask();
   }
   function win() {
@@ -267,6 +277,7 @@
     if (state === 'win') { spark(Math.random() * m.w, m.h * 0.3, 26, PARTY, 1.4); audio.star(1 + Math.floor(Math.random() * 6)); return; }
     if (state !== 'play' || finger || !s) return;
     const p = toWorld(e);
+    stir(p[0], p[1]);
     if (trouble >= 1.5 && s.phase === 'play') { spark(p[0], p[1], 6, GOLD); return; } // хід уже копається сам
     auto = null;
     if (p[1] < m.sky - 0.2) { ask(); return; } // дотик по дошці — питання ще раз
@@ -297,6 +308,7 @@
     bits = bits.filter(function (b) { return b.life > 0; });
     floats.forEach(function (f) { f.t += dt; }); floats = floats.filter(function (f) { return f.t < 1; });
     shake = Math.max(0, shake - dt);
+    folk.forEach(function (z) { if (z.k > 0) z.k -= dt / (z.kind === 'worm' ? 1.8 : 0.9); });
     if (state === 'museum' || state === 'win') buttons();
     if (state === 'museum' && fresh >= 0 && !drag && !dragged && stateT > 1.6) scroll += (progress.level - scroll) * Math.min(1, dt * 3);
     if (!s) return;
@@ -422,6 +434,7 @@
     if (s.finds) { ctx.save(); ctx.translate(m.w / 2 * M + Math.min(0, s.t * 9 - 9) * M, m.road * M); art.truckBack(lv.car, 2.1); art.truckFront(lv.car, 2.1, '', { spin: s.t < 1 ? s.t * 20 : 0, look: [Math.sin(t), -0.9], part: 0, happy: s.found > 0, t: t }); ctx.restore(); drawFinds(false); }
     sheetOn(rimC); sheetOn(soil);
     if (healing && s.heal > 0) sheetOn(over, s.heal);
+    folk.forEach(function (z) { if (s.soilAt(z.x, z.y) > 0.05) art.critter(z, t, Math.max(0, z.k || 0)); });
     sheetOn(stone);
     pots(true); // квітка розцвітає поверх зачиненого отвору
     m.rocks.forEach(function (r) { if (!r.broken) art.rock(r, t); });
@@ -432,6 +445,7 @@
     if (s.finds && state !== 'win') { const c = m.pockets[0], n = s.finds.filter(function (z) { return z.got; }).length; art.den(lv.type, lv.find, c.x * M, (c.y + c.h / 2) * M, n, t, fin.end); }
     drawBalls(function (b) { return b.truck < 0; });
     drawLand();
+    if (mole && !fin && t - mole.at < 2) { const k = t - mole.at; art.mole(clamp(mole.x * M, boardEnd + 45, m.w * M - 45), m.sky * M, t, 0, clamp(Math.min(k * 5, (2 - k) * 5), 0, 1)); }
     if (q.type === 'grow') art.giant(s.pots[0], m.road * M, (m.road - m.sky) * M, t, m.w * M);
     m.pockets.forEach(function (p) { const y = p.y - p.h / 2 - 0.28; if (p.pic) art.plate(p.x * M, y * M, '', p.pic); else if (p.label) art.plate(p.x * M, y * M, p.label); });
     drawBoard();

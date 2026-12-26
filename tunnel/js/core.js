@@ -259,6 +259,19 @@
     return m;
   };
 
+  // Мешканці землі: лише малюнки там, де їм вільно. busy — інші місця, яких не займати: {x, y}.
+  core.critters = function (m, type, seed, busy) {
+    const rng = rngOf(seed * 13 + 5), out = [], gems = type === 'order' || type === 'drive' || type === 'find';
+    const kinds = ['worm'].concat(shuffled(['shell', 'snail', 'root'].concat(gems ? [] : 'crystal'), rng)), n = m.tall ? 4 : 3; // кристал не плутаємо з тими, які треба збирати
+    for (let t = 0; t < 120 && out.length < n; t++) {
+      const x = 0.9 + rng() * (m.w - 1.8), y = m.sky + 1 + rng() * (m.deep - m.sky - 1.6);
+      if (core.bedAt(m, x, y) > -0.6 || m.pockets.some(function (p) { return core.pocketGap(p, x, y) < 0.8 || (p.label || p.pic) && Math.abs(x - p.x) < 1.1 && y < p.y && y > p.y - 2; })) continue;
+      if (m.rocks.some(function (r) { return dist(r.x, r.y, x, y) < r.r + 0.8; }) || m.gems.concat(busy || []).some(function (g) { return dist(g.x, g.y, x, y) < 1.6; }) || out.some(function (o) { return dist(o.x, o.y, x, y) < 2.6; })) continue;
+      out.push({ kind: kinds[out.length], x: x, y: y, a: (rng() - 0.5) * 0.7 });
+    }
+    return out;
+  };
+
   // --- прогрес ---
   core.load = function (str) {
     const p = { level: 0, ease: 0, stars: {} };

@@ -174,9 +174,26 @@
     for (let i = 0; i < 3; i++) { const px = bx - 21 + i * 22; dot(px, y - 34, 7, i < n ? '#43a047' : '#e0c890'); }
     art.pic(find[0], bx, y - 58, 30);
   };
-  // Кріт визирає з купки землі й радіє знахідкам.
-  art.mole = function (x, y, t, n) {
-    const up = clamp01(Math.sin(t * 1.3) * 1.6 + 0.9 + n * 0.3) * 34;
+  // Мешканець землі: блідий, а потривожений (k: 1 → 0) виблискує; черв'ячок ховається.
+  art.critter = function (z, t, k) {
+    const wake = Math.sin(Math.min(1, k) * Math.PI);
+    c.save(); c.translate(z.x * 50, z.y * 50); c.rotate(z.a + (z.kind === 'worm' ? 0 : Math.sin(t * 22) * 0.12 * wake)); c.globalAlpha = 0.42 + 0.58 * wake;
+    const s = 1 + 0.25 * wake; c.scale(s, s);
+    if (z.kind === 'worm') {
+      dot(0, 4, 12, 'rgba(0,0,0,.35)');
+      const h = 24 * (1 - clamp01(wake * 1.6)); // виглядає з нірки
+      if (h > 3) { const q = Math.sin(t * 2.4 + z.x) * 5; c.beginPath(); c.moveTo(0, 6); c.quadraticCurveTo(-q, 4 - h * 0.6, q, 4 - h); c.strokeStyle = '#f48fb1'; c.lineWidth = 11; c.lineCap = 'round'; c.stroke(); eyes(q, 2 - h, 3, [0.4, 0]); }
+    } else if (z.kind === 'shell') art.pic('🐚', 0, 0, 25);
+    else if (z.kind === 'crystal') { poly([[-13, 9], [-9, -6], [-4, 9]], '#80deea', '#4fb3bf', 1.5); poly([[-6, 10], [0, -15], [7, 10]], '#b2ebf2', '#4fb3bf', 1.5); poly([[5, 9], [11, -3], [14, 9]], '#80deea', '#4fb3bf', 1.5); }
+    else if (z.kind === 'snail') { // скам'янілий равлик
+      dot(0, 0, 14, '#d7ccc8'); c.beginPath(); for (let i = 0; i <= 26; i++) { const a = i * 0.55, r = 1 + i * 0.44; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.strokeStyle = '#8d6e63'; c.lineWidth = 2.5; c.stroke();
+    } else { const e = Math.sin(t * 9) * 4 * wake; [[-13, 11], [0, 16], [12, 9]].forEach(function (p) { c.beginPath(); c.moveTo(0, -16); c.quadraticCurveTo(p[0] * 0.2, 0, p[0] + e, p[1]); c.strokeStyle = '#d9b48a'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); }); }
+    c.restore();
+    if (wake > 0.05) for (let i = 0; i < 3; i++) { const a = i * 2.1 + z.x; c.save(); c.translate(z.x * 50 + Math.cos(a) * (18 + 14 * (1 - k)), z.y * 50 + Math.sin(a) * (18 + 14 * (1 - k))); art.star(0, 0, 8 * wake); c.fillStyle = '#fff59d'; c.fill(); c.restore(); }
+  };
+  // Кріт визирає з купки землі й радіє знахідкам. show (0–1) — наскільки визирнув, якщо не сам по собі.
+  art.mole = function (x, y, t, n, show) {
+    const up = show !== undefined ? show * (30 + Math.sin(t * 11) * 4) : clamp01(Math.sin(t * 1.3) * 1.6 + 0.9 + n * 0.3) * 34;
     c.save(); c.beginPath(); c.rect(x - 50, y - 90, 100, 88); c.clip();
     box(x - 21, y - up - 6, 42, 60, 20, '#5d4a45', '#3b2d29', 3); c.beginPath(); c.ellipse(x, y - up + 18, 13, 9, 0, 0, 7); c.fillStyle = '#d7b9a8'; c.fill();
     eyes(x, y - up + 5, 5, [-0.7, 0.8]); dot(x, y - up + 14, 5, '#ff8a9a');

@@ -41,6 +41,7 @@ const from = Number(process.argv[2]) || 0, to = Number(process.argv[3]) || 36;
 Object.keys(SCREENS).forEach((k) => { for (let n = from; n < to; n++) { const lv = core.makeLevel(n); lv.tasks.concat(core.finale(lv)).forEach((q, i, all) => {
   const map = () => core.makeMap(q, core.size(SCREENS[k]), n * 10 + (i === all.length - 1 ? 7 : i), i === all.length - 1 ? q.hard : lv.hard), m = map();
   check(k + ' ' + n + '.' + i + ' ' + q.type + ': план складено', !m.failed);
+  const folk = core.critters(m, q.type, n); check(k + ' ' + n + '.' + i + ' мешканці землі не заважають', folk.length <= 4 && folk.every((z) => m.pockets.every((p) => core.pocketGap(p, z.x, z.y) >= 0.8) && m.gems.every((g) => Math.hypot(g.x - z.x, g.y - z.y) >= 1.6)));
   const a = play(q, m, 0); check(k + ' ' + n + '.' + i + ' ' + q.type + ': проходиться за підказкою без помилок', a.s.done && !a.lost && (a.s.misses === 0 || q.type === 'order'));
   if (n < 18 && (i === 0 || i === all.length - 1)) { const b = play(q, map(), 25); check(k + ' ' + n + '.' + i + ' ' + q.type + ': навмання не ламається', b.s.done && !b.lost); }
 }); } });
