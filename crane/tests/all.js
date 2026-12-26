@@ -10,7 +10,7 @@ for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
     if (!ease) { nums.concat(q.cols || []).forEach((x) => { if (x !== undefined) { seen++; if (x > 10) big++; } }); if (n < 16 && nums.concat(q.cols || []).some((x) => x > 10)) no('рано для великих чисел'); }
     if (lv.type === 'tower') {
       const row = q.given.concat(q.want), step = row[1] - row[0];
-      if (row.some((x, i) => x < 1 || x > 60 || (i && x - row[i - 1] !== step)) || q.want.length < 4) no('ряд ' + row);
+      if (row.some((x, i) => x < 1 || x > 50 || (i && x - row[i - 1] !== step)) || q.want.length < (step === 10 ? 3 : 4)) no('ряд ' + row);
       if (q.want.some((x) => nums.filter((y) => y === x).length !== 1)) no('блоки ряду');
       if (nums.length <= q.want.length) no('немає зайвих');
     }
@@ -18,7 +18,7 @@ for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
       const pick = core.subset(nums, q.need);
       if (!pick || pick.length !== q.count) no('не складається ' + q.need);
       if (nums.includes(q.need)) no('готова відповідь ' + q.need);
-      if (q.need > (lv.type === 'bridge' || k < 6 ? 10 : 30)) no('завелика сума ' + q.need);
+      if (q.need > (lv.type === 'bridge' || k < 7 ? 10 : 20)) no('завелика сума ' + q.need);
       if (k < 2 && q.count > 2) no('три числа зарано');
     }
     if (lv.type === 'smash' && q.kind === 'free') { if (q !== lv.tasks[lv.tasks.length - 1]) no('розвага не в кінці'); }
@@ -42,6 +42,11 @@ for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
     }
     if (lv.type === 'sort' && q.items.some((i) => (q.tens ? String(Math.floor(i.num / 10)) : q.sums ? String(eval(i.label.replace('−', '-'))) : i.label[0]) !== i.bin || !q.bins.includes(i.bin))) no('ящики');
   });
+}
+{ // великі числа приходять потроху й не купою
+  const top = (n) => Math.max(0, ...core.makeLevel(n).tasks.flatMap((q) => q.items.map((i) => i.num || 0).concat(q.cols || [], q.need || 0)));
+  let hard = 0; for (let n = 0; n < 160; n++) { if (top(n) > 30) hard++; let near = 0; for (let i = n; i < n + 8; i++) if (top(i) > 14) near++; if (near > 2) bad.push(n + ' купа великих чисел: ' + near); }
+  check('великі числа не купою: ' + bad.slice(0, 5).join('; '), !bad.length); check('понад 30 — рідкість: ' + hard, hard <= 5);
 }
 check('числа понад десять — зрідка: ' + Math.round(big / seen * 100) + '%', big / seen < 0.3);
 check('починаємо з ТАТО, МАМА, БАБА, РОМЧИК', [3, 11].map((n) => core.makeLevel(n).tasks.map((q) => q.word).filter(Boolean)).join() === 'ТАТО,МАМА,БАБА,РОМЧИК');

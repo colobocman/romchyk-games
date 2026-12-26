@@ -75,7 +75,7 @@
   };
 
   // Ряди для вежі: крок і звідки починати. Росте потроху; за двадцять заходимо зрідка.
-  const ROWS = [[1, 3, 4], [1, 5, 5], [-1, 9, 10], [2, 2, 2], [1, 9, 12], [-1, 13, 16], [10, 10, 10], [2, 1, 4], [1, 14, 18], [5, 5, 5], [-2, 14, 16], [1, 24, 32], [-1, 18, 22], [3, 3, 3]];
+  const ROWS = [[1, 3, 4], [1, 5, 5], [-1, 9, 10], [2, 2, 2], [1, 9, 12], [-1, 13, 16], [10, 10, 10], [2, 1, 4], [1, 14, 18], [5, 5, 5], [-2, 14, 16], [1, 17, 21], [-1, 18, 22], [3, 3, 3]];
   const rowAt = function (d) { return ROWS[d < ROWS.length ? d : 3 + (d - 3) % (ROWS.length - 3)]; };
 
   // Доданки: count чисел від 1 до top із сумою need, не всі однакові.
@@ -102,7 +102,7 @@
     else if (kind === 'gap') { const sum = int(rng, 5, top); q.num = int(rng, 1, sum - 1); q.a = sum - q.num; q.text = q.a + ' + ? = ' + sum; }
     else if (kind === 'plus3') { q.num = int(rng, 5, top); const p = split(rng, q.num, 3, 6); q.text = p.join(' + '); q.say = [p[0] + ' плюс', p[1] + ' плюс', p[2] + '?']; }
     else if (kind === 'mix3') { const a = int(rng, 2, 6), b = int(rng, 1, 9 - a); q.num = int(rng, 1, a + b - 1); const c = a + b - q.num; q.text = a + ' + ' + b + ' − ' + c; if (b > 1) q.say = [a + ' плюс', b + ' мінус', c + '?']; }
-    else { const r = [[1, 3, 7], [2, 2, 2], [-1, 7, 10], [1, 8, 12], [10, 10, 10], [2, 1, 3], [5, 5, 5]][d % 7], f = int(rng, r[1], r[2]); q.num = f + r[0] * 3; q.text = [f, f + r[0], f + r[0] * 2, '?'].join(', '); }
+    else { const r = [[1, 3, 7], [2, 2, 2], [-1, 7, 10], [1, 8, 12], [-1, 12, 15], [2, 1, 3], [2, 4, 4]][d % 7], f = int(rng, r[1], r[2]); q.num = f + r[0] * 3; q.text = [f, f + r[0], f + r[0] * 2, '?'].join(', '); }
     return q;
   }
   // Візерунок на вагонах: перші чотири вже стоять, треба продовжити.
@@ -117,12 +117,12 @@
   const MAKE = {
     tower: function (rng, d) {
       const row = rowAt(d), step = row[0], floors = Math.min(5, 4 + Math.floor(d / 4)), from = int(rng, row[1], row[2]);
-      const seq = Array.from({ length: Math.min(floors, step === 10 || step === 5 ? 4 : 5) + 2 }, function (_, i) { return from + i * step; }).filter(function (x) { return x > 0; });
+      const seq = Array.from({ length: Math.min(floors, step === 10 ? 3 : step === 5 ? 4 : 5) + 2 }, function (_, i) { return from + i * step; }).filter(function (x) { return x > 0; });
       const given = seq.slice(0, 2), want = seq.slice(2), extra = [], max = Math.max.apply(null, seq);
       // Зайві числа — схожі, але не з ряду.
       for (let i = 0; want.length + extra.length < Math.min(6, want.length + (d ? 2 : 1)); i++) {
         const x = want[int(rng, 0, want.length - 1)] + int(rng, 1, i > 20 ? 9 : 4) * (rng() < 0.5 ? -1 : 1);
-        if (x > 0 && x <= (d < 2 ? Math.max(10, max) : Math.max(10, max + 3)) && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
+        if (x > 0 && x <= (d < 2 ? Math.max(10, max) : Math.max(10, step === 10 ? max : max + 3)) && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
       }
       const wide = [2.7, 2.3, 2.5, 2.0, 2.2, 1.9];
       return [{
@@ -133,9 +133,9 @@
     },
     load: function (rng, d, k) {
       const PLAN = [[[5, 2], [6, 2]], [[6, 2], [7, 2], [8, 2]], [[8, 2], [9, 2], [7, 3]], [[10, 2], [8, 3], [9, 3]]];
-      const tens = d > 5 && k % 4 === 2, plan = tens ? [[15, 2], [20, 2], [30, 3]] : PLAN[d] || [[int(rng, 7, 10), 2], [int(rng, 7, 10), 3], [int(rng, 8, 10), 3]];
+      const tens = d > 6 && k % 8 === 2, plan = tens ? [[15, 2], [20, 2], [20, 3]] : PLAN[d] || [[int(rng, 7, 10), 2], [int(rng, 7, 10), 3], [int(rng, 8, 10), 3]];
       return plan.map(function (p, i) {
-        const all = tens ? [[5, 10, 5, 20], [10, 10, 5, 15], [10, 15, 5, 5]][i] : pieces(rng, p[0], p[1], p[0] - 1, d ? 5 : 4);
+        const all = tens ? [[5, 10, 5, 20], [10, 10, 5, 15], [10, 5, 5, 3]][i] : pieces(rng, p[0], p[1], p[0] - 1, d ? 5 : 4);
         return { need: p[0], count: tens ? core.subset(all, p[0]).length : p[1], pic: core.HEAVY[(k + i) % core.HEAVY.length], items: all.map(function (x) { const s = tens ? 0.9 + x * 0.014 : 0.9 + x * 0.03; return { label: String(x), num: x, w: s, h: s }; }) };
       });
     },
@@ -169,11 +169,6 @@
       });
     },
     sort: function (rng, d, k) {
-      if (k % 6 === 5 && d > 3) { // десятки: 27 їде туди, де двадцять-з-чимось
-        const tens = shuffled([1, 2, 3], rng), items = [];
-        tens.sort().forEach(function (t) { const u = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
-        return [{ tens: true, bins: tens.map(String), items: items }];
-      }
       // Другий захід удвічі коротший, щоб не набридло.
       if (k % 2) return [0, 1].map(function (r) { // приклад їде до своєї відповіді
         const bins = shuffled((d < 2 ? [3, 4, 5, 6] : [4, 5, 6, 7, 8, 9, 10]), rng).slice(0, 3).sort(function (a, b) { return a - b; }), items = [];
