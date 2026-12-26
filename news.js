@@ -34,10 +34,12 @@ window.GAMES = [
       { id: 'train-build', pic: 'train-build', text: 'Збери потяг і перемкни стрілки!' },
       { id: 'train-cargo', pic: 'train-cargo', text: 'Довези вантаж до станції!' }
     ] },
-  { id: 'romchyk-road', name: 'Намалюй дорогу!', color: '#1e88e5', pic: 'road3-pencils',
+  { id: 'romchyk-road', name: 'Намалюй дорогу!', color: '#1e88e5', pic: 'road4-paint',
     level: function (get) { return JSON.parse(get('rb2_progress')).level; },
     old: { path: 'v1/', pic: 'road', level: function (get) { return JSON.parse(get('rb_progress')).level; } },
     news: [
+      { id: 'road4-paint', pic: 'road4-paint', text: 'А тепер ти!' },
+      { id: 'road4-bells', pic: 'road4-bells', text: 'Слухай і повтори!' },
       { id: 'road3-pencils', pic: 'road3-pencils', text: 'Намалюй дорогу!' },
       { id: 'road3-word', pic: 'road3-word', text: 'Склади слово!' },
       { id: 'road-castle', pic: 'road-castle', text: 'Збудуй замок і потяг!' },
@@ -45,10 +47,13 @@ window.GAMES = [
       { id: 'road-word', pic: 'road-word', text: 'Склади слово з літер!' },
       { id: 'road-peak', pic: 'road-peak', text: 'Висока скеля й острови!' }
     ] },
-  { id: 'romchyk-game', name: 'Великі перегони!', color: '#e53935', pic: 'game3-word',
+  { id: 'romchyk-game', name: 'Великі перегони!', color: '#e53935', pic: 'game4-loop',
     level: function (get) { return +get('romchyk2-level'); },
     old: { path: 'v1/', pic: 'game-choose', level: function (get) { return +get('romchyk-level'); } },
     news: [
+      { id: 'game4-loop', pic: 'game4-loop', text: 'Тримайся, друже!' },
+      { id: 'game4-fire', pic: 'game4-fire', text: 'Погаси вогонь!' },
+      { id: 'game4-bus', pic: 'game4-bus', text: 'Забери пасажирів!' },
       { id: 'game3-word', pic: 'game3-word', text: 'Склади слово!' },
       { id: 'game3-jump', pic: 'game3-jump', text: 'Вжух!' },
       { id: 'game-voice', pic: 'game', text: 'Новий голос!' },
