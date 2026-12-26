@@ -13,12 +13,13 @@ window.GAMES = [
       { id: 'crane2-tower', pic: 'crane2', text: 'Збудуй!' },
       { id: 'crane2-city', pic: 'crane2-city', text: 'Нова гра!' }
     ] },
-  { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train2-switch',
+  { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train3-way',
     level: function (get) { return JSON.parse(get('rt2_progress')).level; },
     old: { path: 'v1/', pic: 'train', level: function (get) { return JSON.parse(get('rt_progress')).level; } },
     news: [
-      { id: 'train2-switch', pic: 'train2-switch', text: 'Перемкни стрілку!' },
-      { id: 'train2-pack', pic: 'train2-pack', text: 'Порахуй і вези на цю станцію!' },
+      { id: 'train3-count', pic: 'train3-count', text: 'Порахуй і вези на цю станцію!' },
+      { id: 'train3-word', pic: 'train3-word', text: 'Склади слово!' },
+      { id: 'train3-way', pic: 'train3-way', text: 'Перемкни стрілку!' },
       { id: 'train-new', pic: 'train', text: 'Нова гра!' },
       { id: 'train-build', pic: 'train-build', text: 'Збери потяг і перемкни стрілки!' },
       { id: 'train-cargo', pic: 'train-cargo', text: 'Довези вантаж до станції!' }
@@ -60,10 +61,13 @@ window.GAMES = [
       { id: 'racing-air', pic: 'racing', text: 'Трампліни й зірочки!' },
       { id: 'racing-dogs', pic: 'racing-dogs', text: 'Хаскі зустрічають на фініші!' }
     ] },
-  { id: 'romchyk-farm', name: 'Весела ферма!', color: '#43a047', pic: 'farm2-order',
+  { id: 'romchyk-farm', name: 'Весела ферма!', color: '#43a047', pic: 'farm3-village',
     level: function (get) { return JSON.parse(get('rf2_progress')).level; },
     old: { path: 'v1/', pic: 'farm-parade', level: function (get) { return +get('rf_vehicle'); } },
     news: [
+      { id: 'farm3-village', pic: 'farm3-village', text: 'Розвези посилки за літерою!' },
+      { id: 'farm3-market', pic: 'farm3-market', text: 'Порахуй і знайди цифру!' },
+      { id: 'farm3-word', pic: 'farm3-word', text: 'Склади слово!' },
       { id: 'farm2-order', pic: 'farm2-order', text: 'Тваринки хочуть гостинців!' },
       { id: 'farm2-lineup', pic: 'farm2-lineup', text: 'Порахуймо тваринок!' },
       { id: 'farm2-word', pic: 'farm2-word', text: 'Склади слово!' },
