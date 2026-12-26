@@ -25,6 +25,7 @@ window.GAMES = [
     level: function (get) { return JSON.parse(get('rt2_progress')).level; },
     old: { path: 'v1/', pic: 'train', level: function (get) { return JSON.parse(get('rt_progress')).level; } },
     news: [
+      { id: 'train5-home', pic: 'train5-home', text: 'Розвези всіх додому!' },
       { id: 'train4-riders', pic: 'train4-riders', text: 'Забери пасажирів!' },
       { id: 'train4-wash', pic: 'train4-wash', text: 'Помий потяг!' },
       { id: 'train3-count', pic: 'train3-count', text: 'Порахуй і вези на цю станцію!' },
