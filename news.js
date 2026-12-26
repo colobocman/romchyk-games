@@ -44,11 +44,12 @@ window.GAMES = [
       { id: 'game-choose', pic: 'game-choose', text: 'Вибери, чим поїдеш далі!' },
       { id: 'game-salute', pic: 'game-salute', text: 'Салют на фініші!' }
     ] },
-  { id: 'romchyk-racing', name: 'Гонщик!', color: '#fb8c00', pic: 'racing2-sum',
+  { id: 'romchyk-racing', name: 'Гонщик!', color: '#fb8c00', pic: 'racing3-word',
     level: function (get) { return JSON.parse(get('rg2_progress')).races; },
     old: { path: 'v1/', pic: 'racing-space', level: function (get) { return JSON.parse(get('rg_progress')).races; } },
     news: [
-      { id: 'racing2-sum', pic: 'racing2-sum', text: 'Порахуй і знайди цифру!' },
+      { id: 'racing3-word', pic: 'racing3-word', text: 'Склади слово!' },
+      { id: 'racing3-sum', pic: 'racing3-sum', text: 'Порахуй і знайди цифру!' },
       { id: 'racing2-finish', pic: 'racing2-finish', text: 'Турбо!' },
       { id: 'racing-winter', pic: 'racing-winter', text: 'Зимова траса!' },
       { id: 'racing-night', pic: 'racing-night', text: 'Нічна траса!' },
