@@ -143,6 +143,19 @@
     return { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], car: core.CARS[n % core.CARS.length], find: core.findAt(n), tasks: MAKE[type](rng, d, k) };
   };
 
+  // Фініш рівня: для кожної місії своє діло, тож шість рівнів поспіль завершуються по-різному.
+  core.finale = function (lv) {
+    const f = lv.find, d = Math.min(2, lv.hard);
+    return Object.assign({ hard: d }, {
+      word: { type: 'gift', trucks: [''], answer: '', goal: 3, show: f[0] }, // три подарунки котяться до вантажівки
+      collect: { type: 'feed', needs: [3, 3, 3], flowers: [f[1], f[1], f[1]], show: f[0] }, // погодуй трьох голодних звірят
+      order: { type: 'find' }, // розкопай три знахідки
+      sum: { type: 'find', stones: true }, // розбий каміння, у якому сховано скарб
+      garden: { type: 'grow', needs: [20], flowers: [f[1]] }, // одна насінина виростає велетнем
+      sort: { type: 'drive', items: ['*', '*', '*'], show: f[0] } // машинка з буром збирає деталі
+    }[lv.type]);
+  };
+
   // --- план підземелля: y росте вниз, одиниця — приблизно ширина двох кульок ---
   core.size = function (aspect) { // aspect = ширина / висота екрана
     return aspect < 1 ? { w: 10, h: Math.max(12.8, Math.min(18, 10 / aspect)), sky: 2.5, tall: true } : { w: Math.max(12.6, Math.min(20.5, 9.2 * aspect)), h: 9.2, sky: 1.95, tall: false };
@@ -202,8 +215,8 @@
 
   // Де схованки, камені, отвори й кристали для завдання q.
   core.makeMap = function (q, size, seed, d) {
-    const rng = rngOf(seed * 31 + 17), w = size.w, h = size.h, tall = size.tall, road = h - 0.35, deep = q.type === 'order' ? h - 0.5 : road - 1.95, top = size.sky;
-    const wide = q.type === 'garden' ? 1.6 : 2.1;
+    const rng = rngOf(seed * 31 + 17), w = size.w, h = size.h, tall = size.tall, road = h - 0.35, deep = q.type === 'order' || q.type === 'drive' ? h - 0.5 : road - 1.95, top = size.sky;
+    const wide = q.type === 'garden' ? 1.6 : q.type === 'grow' ? 2.6 : 2.1;
     const n = q.trucks ? q.trucks.length : q.needs ? q.needs.length : 0, gap = Math.min(w / Math.max(1, n), 5.6);
     let m = null;
     for (let go = 0; go < 90; go++) {
@@ -212,6 +225,9 @@
       for (let i = 0; i < n; i++) m.holes.push({ x: w / 2 + shift + (i - (n - 1) / 2) * gap - (q.trucks ? 0.42 : 0), w: wide, label: q.trucks ? q.trucks[i] : String(q.needs[i]) });
       const p1 = top + 1.35;
       if (q.type === 'word' || q.type === 'sum') m.pockets.push({ x: 2.2 + rng() * (w - 4.4), y: p1 - 0.1, w: 3.3, h: 1.25, n: 12, r: 0.27 });
+      else if (q.type === 'gift') [0, 1, 2].forEach(function (i) { m.pockets.push(tall ? { x: i === 1 ? w / 2 + (rng() - 0.5) * 2 : i ? w - 1.7 : 1.7, y: p1 + 0.2 + (i === 1 ? 2.6 : rng() * 0.8), w: 1.8, h: 1.6, n: 1, r: 0.5 } : { x: w * (i + 0.5) / 3 + (rng() - 0.5) * 1.5, y: p1 + 0.1 + rng() * 0.6, w: 1.8, h: 1.6, n: 1, r: 0.5 }); });
+      else if (q.type === 'feed') m.pockets.push({ x: w / 2 + (rng() - 0.5) * (w - 7), y: p1 - 0.05, w: 4.4, h: 1.5, n: 12, r: 0.3 });
+      else if (q.type === 'grow') m.pockets.push({ x: (rng() < 0.5 ? 0.27 : 0.73) * w, y: p1 - 0.05, w: 4.2, h: 1.3, n: 44, r: 0.17 });
       else if (q.type === 'garden') m.pockets.push({ x: w / 2 + (rng() - 0.5) * (w - 7), y: p1 - 0.05, w: 4.2, h: 1.3, n: 44, r: 0.17 });
       else if (q.type === 'collect') q.pockets.forEach(function (c, i) {
         const cols = tall ? 2 : q.pockets.length, row = Math.floor(i / cols), inRow = Math.min(cols, q.pockets.length - row * cols);

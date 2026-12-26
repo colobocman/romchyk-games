@@ -55,14 +55,14 @@
       m.rocks.forEach(function (r) { // камінь спершу лише тріскається, та якщо терти, то розпадеться
         if (r.broken) return;
         const near = Math.hypot(r.x - x1, r.y - y1) < r.r + 0.1;
-        if (near && !r.touch) { r.touch = true; r.hp--; r.shake = 0.4; if (r.hp <= 0) { r.broken = true; emit('crack', { rock: r }); } else emit('rock', { rock: r }); }
+        if (near && (!r.touch || q.stones && s.t - r.at > 0.3)) { r.touch = true; r.at = s.t; r.hp--; r.shake = 0.4; if (r.hp <= 0) { r.broken = true; emit('crack', { rock: r }); } else emit('rock', { rock: r }); }
         else if (!near && Math.hypot(r.x - x1, r.y - y1) > r.r + 0.45) r.touch = false;
       });
       if (s.drill && s.phase === 'play') {
         const steps = Math.max(1, Math.ceil(len / 0.3));
         for (let i = 1; i <= steps; i++) trail(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps);
       }
-      if (s.phase === 'find') s.finds.forEach(function (f) { if (!f.got && Math.hypot(f.x - x1, f.y - y1) < 0.75) { f.got = s.t || 0.001; s.found++; emit('find', { find: f, n: s.found }); } });
+      if (s.phase === 'find') s.finds.forEach(function (f) { if (!f.got && (f.rock ? f.rock.broken : Math.hypot(f.x - x1, f.y - y1) < 0.75)) { f.got = s.t || 0.001; s.found++; emit('find', { find: f, n: s.found }); } });
       if (dug > 0.02) emit('dig', { x: x1, y: y1, dug: dug });
       return dug;
     };
@@ -76,7 +76,7 @@
     });
     (q.trucks || []).forEach(function (label, i) { s.trucks.push({ i: i, x: m.holes[i].x, w: m.holes[i].w, label: label, dx: -m.w - 3, count: 0, state: 'in', no: 0 }); });
     if (q.needs) s.pots = q.needs.map(function (n, i) { return { x: m.holes[i].x, w: m.holes[i].w, need: n, got: 0, pic: q.flowers[i], grown: 0 }; });
-    if (q.type === 'order') { s.drill = { x: m.w * core.START, y: m.sky - 0.4, a: Math.PI, path: [], spin: 0 }; }
+    if (q.type === 'order' || q.type === 'drive') { s.drill = { x: m.w * core.START, y: m.sky - 0.4, a: Math.PI, path: [], spin: 0 }; }
 
     function push(b, nx0, ny0, depth, h) { // виштовхнути з перешкоди: трохи відскоку, трохи тертя
       let vx = b.x - b.px, vy = b.y - b.py;
@@ -102,7 +102,7 @@
       if (b.x < b.r) push(b, 1, 0, b.r - b.x, h); else if (b.x > m.w - b.r) push(b, -1, 0, b.x - m.w + b.r, h);
     }
     const bedOf = function (t) { return [t.x - t.w / 2 + 0.02, t.x + t.w / 2 - 0.02, m.road - 0.5]; };
-    const rim = m.deep + 0.28; // нижче — кулька вже у вантажівці, навіть якщо лежить на купі
+    const rim = m.deep + (q.goal ? 0.1 : 0.28); // нижче — кулька вже у вантажівці, навіть якщо лежить на купі
     function physics(dt) {
       const h = dt / SUB, list = s.balls.filter(function (b) { return b.mode === 'free'; }), n = list.length;
       for (let k = 0; k < SUB; k++) {
@@ -130,6 +130,7 @@
       }
     }
     // Чи кулька вже вийшла зі своєї схованки.
+    const few = !s.pots ? 0 : q.type === 'feed' ? 2 : 8; // стільки краплин чи ласощів може загубитися дорогою
     const loose = s.loose = function (b) { return b.mode === 'free' && b.truck < 0 && core.pocketGap(m.pockets[b.pocket], b.x, b.y) > 0; };
     const speed = function (b) { return b.still = (b.still || 0) * 0.9 + Math.hypot(b.x - b.px, b.y - b.py) * 0.1; };
 
@@ -152,7 +153,7 @@
       emit('in', { truck: t, count: t.count, ball: b });
       if (q.type === 'collect') { if (t.count > q.need) { t.no = 0.9; reject('over', { truck: t }); } return; }
       if (q.type === 'sort') { if (t.count >= 5 && t.state === 'wait') { t.state = 'ok'; if (s.trucks.every(function (z) { return z.state !== 'wait'; })) finish(); else emit('sorted', { truck: t }); } return; }
-      if (t.count === NEED) finish();
+      if (t.count === (q.goal || NEED)) finish();
     }
     function finish() { s.phase = 'full'; s.phaseT = 0; emit('good', {}); }
     // Одне діло зроблено: земля затягується, решта повертається нагору — і копаємо наступний хід.
@@ -204,7 +205,9 @@
     }
 
     // --- фініш: під землею сховано три знахідки ---
-    s.startFind = function (spots) { soil.set(fresh); s.phase = 'find'; s.phaseT = 0; s.finds = spots; s.found = 0; s.idle = 0; s.drill = null; s.balls = []; };
+    s.startFind = function (spots) { soil.set(fresh); s.phase = 'find'; s.phaseT = 0; s.finds = spots; s.found = 0;
+      if (q.stones) spots.forEach(function (f, i) { f.rock = { x: f.x, y: f.y, r: 0.85, a: i * 2, hp: 3 }; m.rocks.push(f.rock); });
+      s.idle = 0; s.drill = null; s.balls = []; };
 
     s.step = function (dt) {
       s.t += dt; s.phaseT += dt;
@@ -233,7 +236,7 @@
       s.balls.forEach(function (b) {
         if (b.mode !== 'free') return;
         speed(b);
-        if (b.truck >= 0) { b.r += (0.2 - b.r) * Math.min(1, dt * 5); return; }
+        if (b.truck >= 0) { b.r += ((q.goal ? 0.33 : 0.2) - b.r) * Math.min(1, dt * 5); return; }
         if (b.y > rim) { if (s.phase === 'play' || (s.phase === 'full' && !s.pots)) { if (s.phase === 'full') { b.mode = 'pop'; emit('pop', { ball: b }); } else arrive(b); } else if (b.y > m.road) fly(b); }
       });
       if (s.phase === 'reject' || s.phase === 'mend') {
@@ -271,8 +274,8 @@
       if (stale) { news = s.t; emit('rescue'); if (!s.drill) mend(); return; }
       if (s.idle < 0.5 || !s.balls.length) return;
       const lost = s.balls.filter(function (b) { return loose(b) && b.still < 0.012; });
-      if (lost.length <= (s.pots ? 8 : 0)) return;
-      if (s.t - news > 30 || (s.idle > 4 || s.t - news > 12) && lost.filter(function (b) { return !wayFrom(b.x, b.y, b, b.pocket); }).length > (s.pots ? 8 : 0)) { news = s.t; emit('rescue'); mend(); }
+      if (lost.length <= few) return;
+      if (s.t - news > 30 || (s.idle > 4 || s.t - news > 12) && lost.filter(function (b) { return !wayFrom(b.x, b.y, b, b.pocket); }).length > few) { news = s.t; emit('rescue'); mend(); }
     }
     // Рівно стільки: чекаємо, доки все, що викотилось, доїде.
     let calm = 0, bad = 0; // bad — скільки секунд відкрито не те
@@ -311,7 +314,7 @@
       }
       // Спершу ті, що застрягли дорогою, найнижчі.
       const stuck = s.balls.filter(function (b) { return loose(b) && b.still < 0.012; }).sort(function (a, b) { return b.y - a.y; });
-      if (stuck.length > (s.pots ? 5 : 0)) { const p = wayFrom(stuck[0].x, stuck[0].y, stuck[0], stuck[0].pocket); if (p) return p; }
+      if (stuck.length > few * 0.6) { const p = wayFrom(stuck[0].x, stuck[0].y, stuck[0], stuck[0].pocket); if (p) return p; }
       let list = m.pockets.map(function (_, i) { return i; });
       if (q.type === 'collect') { const need = core.subset(q.pockets, q.need, s.parts); if (!need) return null; list = need.filter(function (i) { return s.balls.some(function (b) { return b.pocket === i && b.mode === 'free' && b.truck < 0; }); }); }
       for (let k = 0; k < list.length; k++) {

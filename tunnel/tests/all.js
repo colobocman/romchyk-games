@@ -22,26 +22,29 @@ for (let n = 0; n < 20; n++) check('наступна машина інша', cor
 // --- граємо по-справжньому: риємо за підказкою; mad — стільки секунд риємо навмання ---
 let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function play(q, m, mad) {
-  const s = sim.create(q, m); let t = 0, path = null, i = 0, cur = null;
+  const s = sim.create(q, m); if (q.type === 'find') s.startFind([1.6, m.w / 2, m.w - 1.6].map((x, i) => ({ x, y: m.sky + 1.4 + i * 0.3 }))); let t = 0, path = null, i = 0, cur = null;
   while (!s.done && t < 130) {
+    if (s.finds && s.found === s.finds.length) { s.done = true; break; }
     s.step(1 / 60); t += 1 / 60;
     if (s.balls.some((b) => !isFinite(b.x + b.y) || b.y > m.h + 2 || b.y < -3 || b.x < -1 || b.x > m.w + 1)) return { s, t, lost: true };
-    if (path && s.phase === 'play') {
+    if (path && (s.phase === 'play' || s.phase === 'find')) {
       const p = path[i], dx = p[0] - cur[0], dy = p[1] - cur[1], l = Math.hypot(dx, dy), n = l < 0.13 ? p : [cur[0] + dx / l * 0.13, cur[1] + dy / l * 0.13];
       s.dig(cur[0], cur[1], n[0], n[1]); cur = n; if (l < 0.13 && ++i >= path.length) path = null;
-    } else if (s.phase !== 'play') path = null;
+    } else if (s.phase !== 'play' && s.phase !== 'find') path = null;
     else if (t < mad) { cur = [R() * m.w, m.sky + R() * (m.deep - m.sky)]; path = [cur, [R() * m.w, m.sky + R() * (m.deep - m.sky + 0.5)]]; i = 1; }
     else if (s.idle > 1.2 && (path = s.answer())) { i = 1; cur = path[0].slice(); }
   }
   return { s, t };
 }
 const from = Number(process.argv[2]) || 0, to = Number(process.argv[3]) || 36;
-Object.keys(SCREENS).forEach((k) => { for (let n = from; n < to; n++) { const lv = core.makeLevel(n); lv.tasks.forEach((q, i) => {
-  const map = () => core.makeMap(q, core.size(SCREENS[k]), n * 10 + i, lv.hard), m = map();
+Object.keys(SCREENS).forEach((k) => { for (let n = from; n < to; n++) { const lv = core.makeLevel(n); lv.tasks.concat(core.finale(lv)).forEach((q, i, all) => {
+  const map = () => core.makeMap(q, core.size(SCREENS[k]), n * 10 + (i === all.length - 1 ? 7 : i), i === all.length - 1 ? q.hard : lv.hard), m = map();
   check(k + ' ' + n + '.' + i + ' ' + q.type + ': план складено', !m.failed);
   const a = play(q, m, 0); check(k + ' ' + n + '.' + i + ' ' + q.type + ': проходиться за підказкою без помилок', a.s.done && !a.lost && (a.s.misses === 0 || q.type === 'order'));
-  if (n < 18 && i === 0) { const b = play(q, map(), 25); check(k + ' ' + n + '.' + i + ' ' + q.type + ': навмання не ламається', b.s.done && !b.lost); }
+  if (n < 18 && (i === 0 || i === all.length - 1)) { const b = play(q, map(), 25); check(k + ' ' + n + '.' + i + ' ' + q.type + ': навмання не ламається', b.s.done && !b.lost); }
 }); } });
+
+check('шість різних фінішів', new Set([0, 1, 2, 3, 4, 5].map((n) => { const q = core.finale(core.makeLevel(n)); return q.type + !!q.stones; })).size === 6);
 
 // --- прогрес і файли ---
 const p = core.load('{"level":14,"ease":0}'); core.adapt(p, 1, 0); check('важко — легше', p.ease === 1); core.adapt(p, 3, 0); check('легко — назад', p.ease === 0);
