@@ -61,10 +61,12 @@ window.GAMES = [
       { id: 'racing-air', pic: 'racing', text: 'Трампліни й зірочки!' },
       { id: 'racing-dogs', pic: 'racing-dogs', text: 'Хаскі зустрічають на фініші!' }
     ] },
-  { id: 'romchyk-farm', name: 'Весела ферма!', color: '#43a047', pic: 'farm3-village',
+  { id: 'romchyk-farm', name: 'Весела ферма!', color: '#43a047', pic: 'farm4-road',
     level: function (get) { return JSON.parse(get('rf2_progress')).level; },
     old: { path: 'v1/', pic: 'farm-parade', level: function (get) { return +get('rf_vehicle'); } },
     news: [
+      { id: 'farm4-road', pic: 'farm4-road', text: 'Їдемо далі!' },
+      { id: 'farm4-taxi', pic: 'farm4-taxi', text: 'Забери пасажирів!' },
       { id: 'farm3-village', pic: 'farm3-village', text: 'Розвези посилки за літерою!' },
       { id: 'farm3-market', pic: 'farm3-market', text: 'Порахуй і знайди цифру!' },
       { id: 'farm3-word', pic: 'farm3-word', text: 'Склади слово!' },
