@@ -1,4 +1,4 @@
-const CACHE = 'rm-v27';
+const CACHE = 'rm-v28';
 const FILES = [
   './', './index.html', './news.js', './awards.js', './stats.js', './app.js', './voice.js', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',
@@ -31,7 +31,8 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(
     caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(function (cached) {
       if (cached) return cached;
-      return fetch(e.request).then(function (res) {
+      // no-cache: інакше щойно замінений voice-album.js ліг би сюди старим із пам'яті браузера.
+      return fetch(e.request, { cache: 'no-cache' }).then(function (res) {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE).then(function (cache) { cache.put(e.request, copy); });
