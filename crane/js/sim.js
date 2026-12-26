@@ -138,7 +138,8 @@
     }
     // --- висока вежа на влучність ---
     function next() { const it = s.items.filter(function (i) { return i.state === 'wait'; })[0]; if (it) { setState(it, 'swing'); it.a = 0; it.side = it.side || (it.num % 2 ? 1 : -1); } }
-    s.drop = function () {
+    s.drop = function (own) {
+      if (s.auto && !own) return true; // цей блок ставить сам кран
       const it = s.items.filter(function (i) { return i.state === 'swing'; })[0];
       if (!it || s.phase !== 'play' || it.t < 0.25) return false;
       setState(it, 'fall'); it.v = 0; s.idle = 0; s.auto = false;
@@ -146,25 +147,25 @@
       return true;
     };
     function stackStep(dt) {
-      s.swing += dt * T().speed;
+      s.swing += dt * T().speed * (s.lost > 1 ? 0.6 : 1); // двічі повз — гойдається повільніше й ближче
       s.items.forEach(function (it) {
         if (it.state === 'swing') {
           const reach = Math.min(1, it.t * 2);
-          it.x = Math.sin(s.swing * 1.5) * 2.7; it.y = s.level + 3.1 + (1 - reach) * 1.5; it.a = Math.cos(s.swing * 1.5) * 0.09;
+          it.wide = it.wide || (s.lost > 1 ? 1.5 : 2.7); it.x = (s.lost > 1 ? s.mid : 0) + Math.sin(s.swing * 1.5) * it.wide; it.y = s.level + 3.1 + (1 - reach) * 1.5; it.a = Math.cos(s.swing * 1.5) * 0.09;
           s.hook.x = it.x; s.hook.y = it.y + it.h / 2;
-          if (s.auto && Math.abs(it.x - s.mid) < 0.12) s.drop();
+          if (s.auto && Math.abs(it.x - s.mid) < 0.12) s.drop(true);
         } else if (it.state === 'fall') {
           it.v += 15 * dt; it.y -= it.v * dt; it.a *= 0.9;
           const off = it.x - s.mid;
           if (!it.miss && it.y - it.h / 2 <= s.level) {
-            if (Math.abs(off) > 1.45) { it.miss = true; s.slips++; emit('miss', { it: it }); return; }
+            if (Math.abs(off) > 1.45) { it.miss = true; it.wide = 0; s.slips++; s.lost = (s.lost || 0) + 1; emit('miss', { it: it }); return; }
             const spot = Math.abs(off) < 0.22;
             it.y = s.level + it.h / 2; it.a = 0; if (spot) it.x = s.mid; else it.x = clamp(s.mid + off * 0.55, -1.5, 1.5);
-            s.mid = it.x; s.level += it.h; setState(it, 'placed');
+            s.lost = s.lost > 2 ? 2 : 0; s.mid = it.x; s.level += it.h; setState(it, 'placed');
             s.run = spot ? (s.run || 0) + 1 : 0;
             emit('stacked', { it: it, spot: spot, run: s.run });
             if (it.num === T().floors) finishTask(1.6); else next();
-          } else if (it.miss) { it.a += dt * 2.6 * (off > 0 ? -1 : 1); it.x += dt * (off > 0 ? 1.4 : -1.4); if (it.y < Math.max(-1, s.level - 7)) { it.miss = false; setState(it, 'wait'); next(); } }
+          } else if (it.miss) { it.a += dt * 2.6 * (off > 0 ? -1 : 1); it.x += dt * (off > 0 ? 1.4 : -1.4); if (it.y < Math.max(-1, s.level - 7)) { it.miss = false; setState(it, 'wait'); next(); if (s.lost > 2) s.auto = true; } }
         }
       });
     }
@@ -429,7 +430,8 @@
     function partStep() {
       s.items.filter(function (i) { return i.state === 'free'; }).forEach(function (i) {
         const near = s.spots.filter(function (q) { return !q.it && Math.hypot(q.x - i.x, q.y - i.y) < 1; }).sort(function (a, b) { return Math.hypot(a.x - i.x, a.y - i.y) - Math.hypot(b.x - i.x, b.y - i.y); });
-        const c = near.filter(function (q) { return q.key === i.key; })[0];
+        // Відпустили над своїм місцем, хоч і зависоко, — деталь сама опуститься.
+        const c = near.filter(function (q) { return q.key === i.key; })[0] || s.spots.filter(function (q) { return !q.it && q.key === i.key && Math.abs(q.x - i.x) < 0.85 && i.y > q.y; }).sort(function (a, b) { return Math.abs(a.x - i.x) - Math.abs(b.x - i.x); })[0];
         if (!c) { if (near.length && i.t < 0.1) { wrong(i, 'shape'); return; } if (touching(i)) fell(i); return; }
         c.it = i; sync(i); drop(i);
         i.from = [i.x, i.y, i.a]; i.to = [c.x, c.y]; i.z = c.z; setState(i, 'locked');
@@ -465,7 +467,7 @@
       s.items.forEach(function (it) {
         it.t += dt;
         if (it.body) sync(it);
-        else if (it.state === 'locked' && it.from) { const k = Math.min(1, it.t / 0.22); it.x = it.from[0] + (it.to[0] - it.from[0]) * k; it.y = it.from[1] + (it.to[1] - it.from[1]) * k; it.a = it.from[2] * (1 - k); }
+        else if (it.state === 'locked' && it.from) { const k = Math.min(1, it.t / Math.max(0.22, (it.from[1] - it.to[1]) * 0.13)); it.x = it.from[0] + (it.to[0] - it.from[0]) * k; it.y = it.from[1] + (it.to[1] - it.from[1]) * k; it.a = it.from[2] * (1 - k); }
         else if (it.state === 'cargo') it.x = it.dx + s.truck.x;
         else if (it.state === 'rack') { const p = s.rack(it.slot, it); it.x = p[0]; it.y = p[1]; it.a = 0; }
         else if (it.state === 'back') {

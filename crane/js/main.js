@@ -114,7 +114,7 @@
     else if (lv.type === 'tower') say(s.roof ? 'Збудуй!' : [pick('Постав блок на вежу!', 'Збудуй!'), 'Яка цифра йде далі?']);
     else if (lv.type === 'load' || lv.type === 'bridge') say([lv.scale ? pick('Зрівняй ваги!', 'Порахуй...') : lv.type === 'bridge' ? pick('Збудуй міст!', 'Порахуй...') : pick('Навантаж рівно стільки!', 'Порахуй...'), k.need + '!']);
     else if (lv.type === 'puzzle') say(pick('Склади картинку!', 'Збудуй!'));
-    else if (lv.type === 'stack') say(pick('Торкнись, і блок упаде!', 'Збудуй!'));
+    else if (lv.type === 'stack') say(pick('Торкнись, коли блок над вежею!', 'Торкнись, і блок упаде!', 'Збудуй!'));
     else if (k.row) say(pick('Продовж візерунок!', 'Далі йде...'));
     else if (lv.type === 'word') say([wordKey(k.word), 'Склади слово!']);
     else if (lv.type === 'sort') say(k.tens ? 'Знайди цифру...' : k.sums ? pick('Вези туди, де правильна відповідь!', 'Порахуй...') : 'Яка перша літера?');
@@ -433,6 +433,7 @@
     const no = it.no && s.t - it.no < 0.5 ? Math.sin((s.t - it.no) * 50) * 4 : 0;
     ctx.save(); ctx.translate(X(x) + no, Y(it.y + lift)); ctx.rotate(-it.a); const age = it.pop === undefined ? 9 : t - it.pop, sq = age < 0.5 ? Math.sin(age * 20) * 0.16 * (1 - age * 2) : 0; // пружинить, коли став на місце
     ctx.scale(it.sc * pop * (1 + sq), it.sc * pop * (1 - sq));
+    if (it.state === 'swing' && Math.abs(it.x - s.mid) < 0.7) art.box(-it.w * M / 2 - 9, -it.h * M / 2 - 9, it.w * M + 18, it.h * M + 18, 14, 'rgba(255,241,118,.75)', '#fff', 4); // саме час
     art.item(it, it.w * M, it.h * M, t);
     ctx.restore();
   }
@@ -454,7 +455,9 @@
     } else if (type === 'stack') {
       const n = s.items.filter(function (i) { return i.state === 'placed'; }).length;
       const bx = cam.tall ? 0 : X(5.6), by = cam.tall ? Y(s.jib + 1.9) : y; // осторонь від блока, що гойдається
-      art.board(bx, by, 150, 66); art.text(n + ' / ' + k.floors, bx, by + 2, 34, n === k.floors ? '#43a047' : '#1d3557');
+const cell = 22, w = k.floors * cell; // віконця засвічуються поверх за поверхом
+      art.board(bx, by, w + 30, 56);
+      for (let i = 0; i < k.floors; i++) art.box(bx - w / 2 + i * cell + 2, by - 13, cell - 4, 26, 4, i < n ? '#ffca28' : '#eceff1', i < n ? '#fb8c00' : '#b0bec5', 3);
     } else if (type === 'smash' && k.kind === 'free') {
       art.board(x, y, 130, 74); art.pic('💥', x, y + 3, 50);
     } else if (type === 'smash') {
@@ -516,7 +519,10 @@
   function hand(x, y) { ctx.font = '62px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#000'; ctx.fillText('👆', x - 22, y); }
   function hint() {
     if (fin || state !== 'play' || s.phase !== 'play' || finger) return;
-    if (lv.type === 'stack') { if (s.idle > (s.level < 2 && lv.n < 8 ? 1.5 : 7)) hand(X(s.mid) + 60, Y(s.level + 1.2) + Math.abs(Math.sin(t * 5)) * 14); return; }
+    if (lv.type === 'stack') { // рука натискає саме тоді, коли блок над вежею
+      const it = s.items.filter(function (i) { return i.state === 'swing'; })[0];
+      if (it && (s.lost || s.idle > (s.level < 2 ? 0.5 : 7))) { const on = Math.abs(it.x - s.mid) < 0.6; hand(X(s.mid) + 85, Y(s.level + 0.6) + (on ? 0 : 26)); if (on) { ctx.beginPath(); ctx.arc(X(s.mid) + 88, Y(s.level + 0.6) + 2, 24, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); } }
+      return; }
     if (hang) { const a = Math.abs(Math.sin(t * 4)) * 10; hand(0, Y(1.6) + a); return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
     // Де треба набрати рівно стільки, рука веде все перше завдання.

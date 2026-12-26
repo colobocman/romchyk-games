@@ -1,4 +1,4 @@
-const CACHE = 'rc-v15';
+const CACHE = 'rc-v16';
 const FILES = [
   './', './index.html', './manifest.json', './icon.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/icon-180.png',

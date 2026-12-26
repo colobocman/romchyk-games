@@ -86,6 +86,17 @@ for (const n of [2, 10, 18, 26, 34]) for (const wrong of [0, 1]) for (const pace
   const at = s.cols.map((c) => c.x).filter((x) => (x === s.answer().x) !== !!wrong);
   at.forEach((x) => { if (ev.includes('boom')) return; ev = []; s.grab(s.items[0]); for (let y = 3.4; y > 1; y -= pace) { s.pull(x, y); run(1 / 60); } run(4); s.release(); run(1.5); check('куля впритул, рівень ' + n + (wrong ? ' чужа' : ' своя') + ' ' + x, ev.filter((e) => e === (wrong ? 'clang' : 'boom')).length === 1); });
 }
+{ // картинка: відпустив над своїм місцем зависоко — деталь стає, помилки немає
+  const s = sim.create(core.makeLevel(4)), run = (sec) => { for (let i = 0; i < sec * 60; i++) { s.layout({ rack: RACK, jib: 7.7 }); s.step(1 / 60); } };
+  run(0.5); const wall = s.items.find((i) => i.w === 2.8);
+  s.grab(wall); for (let i = 0; i < 120; i++) { s.pull(0.3, 5); run(1 / 60); } s.release(); run(1);
+  check('деталь опустилась сама', wall.state === 'locked' && s.slips === 0);
+}
+for (const every of [0.3, 0.7, 1.9]) { // висока вежа: дотики не дивлячись усе одно ведуть угору
+  const s = sim.create(core.makeLevel(7)); let row = 0, worst = 0, time = 0, next = 0;
+  while (!s.done && time < 200) { s.layout({ rack: RACK, jib: 9 }); s.step(1 / 60).forEach((e) => { if (e.type === 'miss') worst = Math.max(worst, ++row); if (e.type === 'stacked') row = 0; }); time += 1 / 60; if (time > next) { next = time + every; s.drop(); } }
+  check('висока вежа дотиками щоразу через ' + every + ' с: ' + worst + ' повз поспіль', s.done && worst <= 3);
+}
 { // вежа справді падає, а блоки повертаються на склад
   const s = sim.create(core.makeLevel(0)); s.layout({ rack: RACK, jib: 9 });
   const run = (sec) => { let e = []; for (let i = 0; i < sec * 60; i++) e = e.concat(s.step(1 / 60)); return e.map((q) => q.type); };
