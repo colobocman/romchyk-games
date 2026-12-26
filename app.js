@@ -382,8 +382,22 @@
     const refresh = function () {
       if (document.hidden || navigator.onLine === false || Date.now() - asked < 300000 || !navigator.serviceWorker.getRegistrations) return;
       asked = Date.now();
+      const net = navigator.connection || {};
+      if (net.saveData || /2g$/.test(net.effectiveType || '')) return; // повільна мережа хай лишається грі, яку зараз відкриють
+      // По одній: усі разом на слабкій мережі забрали б голос у гри, яку дитина щойно відкрила.
       navigator.serviceWorker.getRegistrations().then(function (list) {
-        list.forEach(function (r) { if (!/\/v\d+\/$/.test(r.scope)) r.update().catch(function () {}); });
+        const next = function () {
+          const r = list.shift();
+          if (!r || $('go')) return;
+          if (/\/v\d+\/$/.test(r.scope)) { next(); return; }
+          r.update().then(function () {
+            const w = r.installing;
+            if (!w) { next(); return; }
+            let on = true;
+            w.addEventListener('statechange', function () { if (on && w.state !== 'installing') { on = false; next(); } });
+          }).catch(next);
+        };
+        next();
       }).catch(function () {});
     };
     window.addEventListener('load', function () { setTimeout(refresh, 2000); });
