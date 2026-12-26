@@ -35,7 +35,18 @@
     else if (str.length > 1) { box(-r * 1.35, -r, r * 2.7, r * 2, r * 0.7, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
     else { dot(0, 0, r, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
   }
+  // Фігура для картинки: h — висота, силует малюється без кольору.
+  art.shape = function (shape, w, h, color) {
+    const ghost = !color, fill = color || 'rgba(40,70,120,.3)', edge = ghost ? '#fff' : shade;
+    if (ghost) c.setLineDash([9, 7]);
+    if (shape === 'round') { c.beginPath(); c.arc(0, 0, w / 2 - 1, 0, 7); c.fillStyle = fill; c.fill(); c.strokeStyle = edge; c.lineWidth = 3; c.stroke(); if (!ghost) dot(-w * 0.17, -w * 0.18, w * 0.1, 'rgba(255,255,255,.5)'); }
+    else if (shape === 'tri') { poly([[-w / 2, h / 2], [0, -h / 2], [w / 2, h / 2]], fill, edge); if (!ghost) line([[-w * 0.24, h * 0.2], [-w * 0.06, -h * 0.16]], 'rgba(255,255,255,.4)', 4); }
+    else { box(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, ghost ? 4 : 6, fill, edge, 3); if (!ghost) box(-w / 2 + 6, -h / 2 + 5, w - 12, Math.min(7, h * 0.12), 3, 'rgba(255,255,255,.35)'); }
+    c.setLineDash([]);
+  };
+  art.face = function (x, y, r, t) { const blink = t % 3 < 0.12; [-1, 1].forEach(function (k) { dot(x + k * r * 1.2, y, blink ? r * 0.2 : r, '#fff'); if (!blink) dot(x + k * r * 1.2, y, r * 0.55, '#1d3557'); }); c.beginPath(); c.arc(x, y + r * 0.9, r * 1.1, 0.25, 2.9); c.strokeStyle = '#1d3557'; c.lineWidth = 3.5; c.lineCap = 'round'; c.stroke(); };
   art.item = function (it, w, h, t) {
+    if (it.kind === 'part') { art.shape(it.shape, w, h, it.color); return; }
     if (it.kind === 'ball') { // куля-руйнівник із хитрим личком
       dot(0, 0, w / 2, '#37474f'); dot(-w * 0.12, -w * 0.14, w * 0.3, '#546e7a'); dot(-w * 0.18, -w * 0.22, w * 0.1, '#90a4ae');
       eyes(0, -2, 8, [0, 0.6]);
@@ -144,6 +155,8 @@
     rows.forEach(function (r) { box(x - w / 2 - 6, r, w + 12, 9, 3, '#fb8c00', '#e65100', 2); });
   };
 
+  // Ціла картинка з фігур, низ у (0, 0).
+  art.picture = function (p, t) { p.parts.forEach(function (q) { c.save(); c.translate(q[1] * 50, -q[2] * 50); art.shape(q[0], q[3] * 50, q[4] * 50, q[5]); c.restore(); }); art.face(p.face[0] * 50, -p.face[1] * 50, 8, t); };
   // --- моє місто: будівля за номером рівня, низ у (0, 0) ---
   art.house = function (type, n, t) {
     const rng = function (k) { return Math.abs(Math.sin(n * 12.9 + k * 78.2) * 43758.5) % 1; }, col = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d', '#4dd0e1'][n * 3 % 7], on = function (k) { return rng(k + 50) > 0.35 ? '#fff3b0' : '#90caf9'; };
@@ -163,6 +176,13 @@
       box(-78, -84, 156, 84, 6, '#fff3e0', shade, 3); poly([[-88, -82], [0, -128], [88, -82]], col, shade);
       dot(0, -98, 15, '#fff'); const a = t * 0.6; line([[0, -98], [Math.cos(a) * 9, -98 + Math.sin(a) * 9]], '#263238', 3); line([[0, -98], [0, -109]], '#263238', 3);
       [-52, -20, 20, 52].forEach(function (x, i) { box(x - 12, -66, 24, 30, 11, on(i)); }); box(-14, -34, 28, 34, 4, '#6d4c41');
+    } else if (type === 'puzzle') { // картинка з фігур на постаменті
+      const p = root.core.PICTURES[n >> 3 ? ((n >> 3) * 2 - 1) % root.core.PICTURES.length : 0];
+      box(-72, -14, 144, 14, 5, '#b0bec5', '#78909c', 3); c.save(); c.translate(0, -13); c.scale(0.68, 0.68); art.picture(p, t + n); c.restore();
+    } else if (type === 'stack') { // хмарочос із різнобарвних поверхів
+      const f = Math.min(10, 6 + (n >> 3));
+      for (let i = 0; i < f; i++) { const x = (rng(i) - 0.5) * 16, k = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d'][(i + n) % 6]; box(x - 44, -28 * (i + 1), 88, 27, 4, k, shade, 2); [-26, 0, 26].forEach(function (q, j) { box(x + q - 7, -28 * (i + 1) + 7, 14, 13, 3, on(i * 3 + j)); }); }
+      line([[0, -28 * f], [0, -28 * f - 30]], '#78909c', 4); dot(0, -28 * f - 32, 6, Math.sin(t * 4 + n) > 0 ? '#ff5252' : '#ffcdd2');
     } else if (type === 'bridge') {
       box(-88, -6, 176, 12, 0, '#4fc3f7'); c.beginPath(); c.arc(0, 4, 74, Math.PI, 0); c.strokeStyle = col; c.lineWidth = 9; c.stroke();
       [-48, -24, 0, 24, 48].forEach(function (x) { line([[x, -28], [x, 4 - Math.sqrt(74 * 74 - x * x)]], col, 4); });

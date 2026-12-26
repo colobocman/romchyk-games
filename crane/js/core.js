@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const core = {};
-  core.TYPES = ['tower', 'load', 'smash', 'word', 'bridge', 'sort'];
+  core.TYPES = ['tower', 'load', 'smash', 'word', 'puzzle', 'bridge', 'sort', 'stack'];
   core.THEMES = ['day', 'autumn', 'beach', 'night', 'winter', 'candy', 'sunset'];
   core.CRANES = [
     { name: 'Жовтий кран', base: 'tower', body: '#f9a825', cab: '#fb8c00' },
@@ -34,6 +34,19 @@
   };
   core.HEAVY = ['🐘', '🐻', '🦁', '🐮', '🐷', '🦛'];
   core.GIFTS = ['🌳', '🌷', '⛲', '🐶', '🐱', '🎈', '🚗', '🍦', '⚽', '🌈', '🦋', '🐰', '🎠', '🦖', '🚀', '🪁'];
+  // Картинки з фігур: [фігура, x, y, ширина, висота, колір] у метрах, від задньої до передньої.
+  const R = 'rect', O = 'round', V = 'tri';
+  core.PICTURES = [
+    { name: 'ДІМ', move: 'hop', face: [0, 1.25], parts: [[R, 0.95, 2.75, 0.5, 1.1, '#8d6e63'], [R, 0, 0.95, 2.8, 1.9, '#ffd54f'], [V, 0, 2.6, 3.4, 1.4, '#e53935'], [R, -0.8, 0.6, 0.7, 1.2, '#6d4c41'], [O, 0.8, 1.05, 0.8, 0.8, '#4fc3f7']] },
+    { name: 'РАКЕТА', move: 'fly', face: [0, 1.75], parts: [[V, -0.95, 0.95, 1.1, 1.1, '#fb8c00'], [V, 0.95, 0.95, 1.1, 1.1, '#fb8c00'], [R, 0, 1.75, 1.5, 2.5, '#eceff1'], [V, 0, 3.65, 1.5, 1.3, '#e53935'], [O, 0, 2.45, 0.75, 0.75, '#4fc3f7']] },
+    { name: 'МАШИНКА', move: 'drive', face: [0.55, 1.9], parts: [[R, 0.3, 1.95, 2, 1, '#4fc3f7'], [R, 0, 1.05, 4, 0.95, '#e53935'], [O, -1.15, 0.5, 1, 1, '#37474f'], [O, 1.15, 0.5, 1, 1, '#37474f']] },
+    { name: 'СНІГОВИК', move: 'hop', face: [0, 3.35], parts: [[O, 0, 0.95, 1.9, 1.9, '#ffffff'], [O, 0, 2.3, 1.45, 1.45, '#f1f8ff'], [O, 0, 3.35, 1.05, 1.05, '#ffffff'], [R, 0, 4.1, 0.9, 0.65, '#5e35b1'], [V, 0, 2.3, 0.6, 0.6, '#fb8c00']] },
+    { name: 'РОБОТ', move: 'hop', face: [0, 3.55], parts: [[R, 0, 3.5, 1.4, 1.1, '#ffb300'], [R, 0, 2.05, 2, 1.7, '#78909c'], [R, -0.55, 0.6, 0.6, 1.2, '#455a64'], [R, 0.55, 0.6, 0.6, 1.2, '#455a64'], [O, 0, 2.05, 0.8, 0.8, '#66bb6a'], [V, 0, 4.4, 0.8, 0.7, '#e53935']] },
+    { name: 'КОРАБЛИК', move: 'drive', face: [0.5, 1.7], parts: [[R, -0.75, 2.65, 0.5, 1.1, '#e53935'], [R, -0.1, 1.65, 2.2, 1, '#ffffff'], [R, 0, 0.6, 4.2, 1.1, '#1e88e5'], [V, 1.45, 1.75, 1.0, 1.15, '#ffb300'], [O, -0.6, 1.65, 0.6, 0.6, '#4fc3f7']] },
+    { name: 'ЗАМОК', move: 'hop', face: [0, 1.75], parts: [[R, -1.5, 1.3, 1, 2.6, '#b39ddb'], [R, 1.5, 1.3, 1, 2.6, '#b39ddb'], [R, 0, 1.05, 2, 2.1, '#d1c4e9'], [V, -1.5, 3.2, 1.3, 1.2, '#ec407a'], [V, 1.5, 3.2, 1.3, 1.2, '#ec407a'], [O, 0, 0.55, 0.9, 0.9, '#6d4c41']] },
+    { name: 'КІТ', move: 'hop', face: [0, 2.5], parts: [[R, 1.05, 1.35, 0.35, 1.5, '#ef6c00'], [V, -0.5, 3.3, 0.65, 0.75, '#ef6c00'], [V, 0.5, 3.3, 0.65, 0.75, '#ef6c00'], [O, 0, 0.95, 1.9, 1.9, '#ffa726'], [O, 0, 2.5, 1.5, 1.5, '#ffb74d']] },
+    { name: 'ДЕРЕВО', move: 'hop', face: [0, 1.75], parts: [[R, 0, 0.5, 0.7, 1, '#8d6e63'], [V, 0, 1.65, 3, 1.4, '#2e7d32'], [V, 0, 2.6, 2.3, 1.2, '#43a047'], [V, 0, 3.4, 1.6, 1, '#66bb6a'], [O, 0, 4.1, 0.6, 0.6, '#ffd600']] }
+  ];
   core.LETTERS = 'ОАМТНРСІКЛПЕВИДУ'.split('');
   core.UNIT = 0.66; // метрів в одній поділці балки
 
@@ -153,13 +166,13 @@
       });
     },
     sort: function (rng, d, k) {
-      if (d % 6 === 5) { // десятки: 27 їде туди, де двадцять-з-чимось
+      if (k % 6 === 5 && d > 3) { // десятки: 27 їде туди, де двадцять-з-чимось
         const tens = shuffled([1, 2, 3], rng), items = [];
         tens.sort().forEach(function (t) { const u = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
         return [{ tens: true, bins: tens.map(String), items: items }];
       }
       // Другий захід удвічі коротший, щоб не набридло.
-      if (d % 2) return [0, 1].map(function (r) { // приклад їде до своєї відповіді
+      if (k % 2) return [0, 1].map(function (r) { // приклад їде до своєї відповіді
         const bins = shuffled((d < 2 ? [3, 4, 5, 6] : [4, 5, 6, 7, 8, 9, 10]), rng).slice(0, 3).sort(function (a, b) { return a - b; }), items = [];
         bins.forEach(function (sum) {
           const seen = {};
@@ -177,18 +190,31 @@
         ls.forEach(function (l) { (d < 2 ? core.PORT[l] : shuffled(core.PORT[l], rng)).slice(0, 2 - r).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
         return { bins: ls, items: items };
       });
+    },
+    puzzle: function (rng, d, k) {
+      return (k ? [0, 1] : [0]).map(function (i) {
+        const p = core.PICTURES[(k ? k * 2 - 1 + i : 0) % core.PICTURES.length];
+        const parts = p.parts.map(function (q, z) { return { shape: q[0], x: q[1], y: q[2], w: q[3], h: q[4], color: q[5], z: z, key: q[0] + q[3] + 'x' + q[4] }; });
+        return { name: p.name, move: p.move, face: p.face, parts: parts, items: parts.map(function (q) { return { label: '', shape: q.shape, key: q.key, w: q.w, h: q.h, color: q.color, z: q.z }; }) };
+      });
+    },
+    // Блоки гойдаються на гаку: торкнись — упаде. Скільки поверхів, стільки й лічимо.
+    stack: function (rng, d, k) {
+      const n = Math.min(10, 6 + k);
+      return [{ floors: n, speed: 1.15 + Math.min(d, 6) * 0.09, items: Array.from({ length: n }, function (_, i) { return { label: String(i + 1), num: i + 1, w: 2.5, h: 1 }; }) }];
     }
   };
 
+  core.craneAt = function (n) { return core.CRANES[(n + Math.floor(n / core.TYPES.length) * 3) % core.CRANES.length]; };
   core.typeAt = function (n) { return core.TYPES[n % core.TYPES.length]; };
   // ease — на скільки кіл дати легше, якщо дитині важко.
   core.makeLevel = function (n, ease) {
     const rng = rngOf(n * 7 + 3), type = core.typeAt(n), k = Math.floor(n / core.TYPES.length), d = Math.max(0, k - (ease || 0));
-    const lv = { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], crane: core.CRANES[n % core.CRANES.length], scale: type === 'load' && k % 2 === 1, tasks: MAKE[type](rng, d, k) };
+    const lv = { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], crane: core.craneAt(n), scale: type === 'load' && k % 2 === 1, tasks: MAKE[type](rng, d, k) };
     lv.tasks.forEach(function (t) {
       const paint = shuffled(core.COLORS, rng);
-      t.items.forEach(function (it, i) { it.color = paint[i % paint.length]; });
-      t.items = shuffled(t.items, rng);
+      t.items.forEach(function (it, i) { it.color = it.color || paint[i % paint.length]; });
+      if (type !== 'stack') t.items = shuffled(t.items, rng);
     });
     return lv;
   };

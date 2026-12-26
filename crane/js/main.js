@@ -34,6 +34,7 @@
   // Завдання на фініші: торкнись — і кран опускає гостинець. Порядок вільний, помилитись не можна.
   const PETS = [['🐻', '🍯'], ['🐰', '🥕'], ['🐶', '🦴'], ['🐱', '🐟'], ['🐵', '🍌'], ['🐭', '🧀'], ['🦔', '🍎'], ['🐼', '🎋']];
   const HOMES = ['🐱', '🐶', '🐰', '🐻', '🐼', '🦊', '🐸', '🐵'], TOYS = ['🧸', '🚗', '⚽', '🪁', '🎺', '🦖', '🚂', '🪀'], BLOOM = ['🌻', '🌷', '🌳', '🌹', '🌴', '🍄'];
+  const SHAPE = { rect: 'Прямокутник!', round: 'Круг!', tri: 'Трикутник!' };
   const FIN_SAY = { home: 'Сюрприз!', feed: 'Нагодуй звірят!', gift: 'Подарунок!', grow: 'Полий квіти!', boom: 'Салют на фініші!', pop: 'Оп!' };
   function setState(q) { state = q; stateT = 0; buttons(); }
   function buttons() {
@@ -43,17 +44,17 @@
 
   // --- камера: завжди видно майданчик і склад; що вища вежа, то далі відходимо ---
   function wantCam() {
-    const need = lv.type === 'tower' ? Math.max(7.8, s.top() + 4.6) : 7.8, tall = scr.h > scr.w;
+    const need = lv.type === 'tower' ? Math.max(7.8, s.top() + 4.6) : lv.type === 'puzzle' ? 8.6 : 7.8, tall = scr.h > scr.w, lift = lv.type === 'stack' ? Math.max(0, s.top() - (tall ? 3.6 : 2.4)) : 0;
     const u = tall ? Math.min(scr.w / 10, scr.h / (need + 6.3)) : Math.min(scr.w / 17.2, scr.h / (need + 1.1));
     const spare = scr.h / u - need - (tall ? 6.3 : 1.1);
-    return { u: u, x: tall ? 0 : 2.7, low: tall ? (lv.type === 'smash' ? -3.6 : -6.3) - spare * 0.35 : -1.1 - spare * 0.3, tall: tall, need: need };
+    return { u: u, x: tall ? 0 : lv.type === 'stack' ? 0.6 : 2.7, lift: lift, low: (tall ? (lv.type === 'smash' ? -3.6 : lv.type === 'stack' ? -2 : -6.3) - spare * (lv.type === 'stack' ? 0.15 : 0.35) : -1.1 - spare * 0.3) + lift, tall: tall, need: need };
   }
   function layout(dt) {
     const w = wantCam(), k = !dt || !cam || cam.tall !== w.tall ? 1 : Math.min(1, dt * 2.5);
     cam = cam || w;
-    cam = { u: cam.u + (w.u - cam.u) * k, x: w.x, low: cam.low + (w.low - cam.low) * k, tall: w.tall, need: w.need };
+    cam = { u: cam.u + (w.u - cam.u) * k, x: w.x, low: cam.low + (w.low - cam.low) * k, lift: cam.lift + (w.lift - cam.lift) * k, tall: w.tall, need: w.need };
     const top = cam.low + scr.h / cam.u;
-    s.layout({ jib: Math.max(5.8, Math.min(top - 1, w.need - 0.9 + (w.tall ? 1.6 : 0))), rack: cam.tall ? RACK_TALL : RACK_WIDE });
+    s.layout({ jib: Math.max(5.8, Math.min(top - 1, w.need - 0.9 + (w.tall ? 1.6 : 0) + cam.lift)), rack: cam.tall ? RACK_TALL : RACK_WIDE });
   }
   const RACK_WIDE = function (i) { return [8 + (i % 3 - 1) * 1.62, 0.78 + Math.floor(i / 3) * 1.66]; };
   const RACK_TALL = function (i) { return [(i % 3 - 1) * 3, -2.75 - Math.floor(i / 3) * 2.1]; };
@@ -106,6 +107,8 @@
     if (fin) say(fin.kind === 'home' ? pick('Засели звірят у будинок!', 'Сюрприз!') : FIN_SAY[fin.kind]);
     else if (lv.type === 'tower') say(s.roof ? 'Збудуй!' : [pick('Постав блок на вежу!', 'Збудуй!'), 'Яка цифра йде далі?']);
     else if (lv.type === 'load' || lv.type === 'bridge') say([lv.scale ? pick('Зрівняй ваги!', 'Порахуй...') : lv.type === 'bridge' ? pick('Збудуй міст!', 'Порахуй...') : pick('Навантаж рівно стільки!', 'Порахуй...'), k.need + '!']);
+    else if (lv.type === 'puzzle') say(pick('Склади картинку!', 'Збудуй!'));
+    else if (lv.type === 'stack') say(pick('Торкнись, і блок упаде!', 'Збудуй!'));
     else if (k.row) say(pick('Продовж візерунок!', 'Далі йде...'));
     else if (lv.type === 'word') say([wordKey(k.word), 'Склади слово!']);
     else if (lv.type === 'sort') say(k.tens ? 'Знайди цифру...' : k.sums ? pick('Вези туди, де правильна відповідь!', 'Порахуй...') : 'Яка перша літера?');
@@ -115,7 +118,7 @@
     }
     else say(k.kind === 'next' ? 'Яка цифра йде далі?' : 'Порахуй...');
   }
-  function sayItem(it) { if (it.kind === 'ball' || it.kind === 'roof') return; say(it.say ? it.say : it.pic ? wordKey(it.label) : it.num !== undefined ? it.num + '!' : it.label); }
+  function sayItem(it) { if (it.kind === 'ball' || it.kind === 'roof') return; say(it.shape ? SHAPE[it.shape] : it.say ? it.say : it.pic ? wordKey(it.label) : it.num !== undefined ? it.num + '!' : it.label); }
   function learned(kind, id) { if (helped) helps++; if (root.stats && !helped) root.stats.answer(kind, id, !misses); misses = 0; helped = false; }
 
   function onEvent(e) {
@@ -134,6 +137,13 @@
     else if (e.type === 'over') { audio.sfx('wrong'); misses++; say(pick('Забагато!', 'Ой-ой!')); shake = 0.2; }
     else if (e.type === 'clang') { audio.sfx('clank'); misses++; shake = 0.2; spark(e.col.x, 1.6, 10, GOLD); if (misses > 1) say('Майже! Спробуй ще раз!'); }
     else if (e.type === 'boom') { audio.sfx('crash'); audio.sfx('land'); say(['Бум!', PRAISE[(lv.n + s.task) % 8]]); shake = 0.7; spark(e.col.x, 1.1, 46, DUST.concat(GOLD), 1.7); learned(k.kind === 'next' ? 'number' : 'math', k.text); }
+    else if (e.type === 'part') { audio.sfx('place'); audio.star(Math.min(6, s.spots.filter(function (c) { return c.it; }).length)); spark(it.x, it.y, 12, GOLD); }
+    else if (e.type === 'drop') audio.sfx('winch');
+    else if (e.type === 'miss') { audio.sfx('boing'); if (s.slips % 2) say('Ой-ой!'); else say('Нічого страшного!'); }
+    else if (e.type === 'stacked') {
+      shake = 0.14; audio.star(Math.min(6, it.num)); floats.push({ x: it.x, y: it.y, text: it.label, t: 0 });
+      if (e.spot) { audio.sfx('ding'); spark(it.x, it.y - 0.5, 26, PARTY, 1.3); say(e.run === 2 ? [it.num + '!', 'Точно в ціль!'] : it.num + '!'); } else { audio.sfx('place'); spark(it.x, it.y - 0.5, 12, DUST); say(it.num + '!'); }
+    }
     else if (e.type === 'letter') { audio.sfx('place'); audio.star(Math.min(6, s.cells.filter(function (c) { return c.it; }).length)); say(it.label); spark(it.x, 1, 10, GOLD); if (!it.pic) learned('letter', it.label); }
     else if (e.type === 'beam') { audio.sfx('clank'); shake = 0.12; spark(it.x, -0.1, 10, GOLD); if (e.used < k.need) say(e.used + '!'); }
     else if (e.type === 'sorted') { audio.sfx('place'); spark(it.x, 1, 12, GOLD); audio.star(Math.min(6, s.items.filter(function (q) { return q.state === 'locked'; }).length)); s.bins.forEach(function (b) { if (b.key === it.bin) b.hop = 0.35; }); learned(it.pic ? 'letter' : it.say ? 'math' : 'number', it.pic ? it.bin : it.label); }
@@ -142,24 +152,25 @@
       if (lv.type === 'load') { learned('math', '= ' + k.need); audio.sfx(lv.scale ? 'gift' : 'honk'); say([PRAISE[(lv.n + s.task) % 8]].concat(lv.scale ? [] : 'Поїхали!'), true); }
       else if (lv.type === 'bridge') { learned('math', '= ' + k.need); audio.sfx('gift'); say([PRAISE[(lv.n + s.task) % 8], 'Бі-бі!']); }
       else if (lv.type === 'word') { audio.sfx('train'); say((k.row ? [PRAISE[(lv.n + s.task) % 8]] : root.voiceData && !root.voiceData[wordKey(k.word)] ? k.word.split('') : [wordKey(k.word)]).concat('Руш!'), true); } // не начитане слово — по літерах
+      else if (lv.type === 'puzzle') { audio.sfx(k.move === 'hop' ? 'gift' : 'honk'); say([wordKey(k.name), PRAISE[lv.n % 8]]); }
       else if (lv.type !== 'smash') { audio.sfx('gift'); say('Ура!'); }
       if (lv.type !== 'smash') spark(0, lv.type === 'tower' ? s.top() : 2, 40, PARTY, 1.5);
     } else if (e.type === 'win') startFinale(e.stars);
   }
   function startFinale(stars) {
-    const spots = [], n = Math.floor(lv.n / 6);
-    let kind = { tower: 'home', load: 'feed', smash: 'grow', word: 'gift', bridge: 'boom', sort: 'pop' }[lv.type];
+    const spots = [], n = Math.floor(lv.n / core.TYPES.length), up = cam.lift;
+    let kind = { tower: 'home', load: 'feed', smash: 'grow', word: 'gift', bridge: 'boom', sort: 'pop', puzzle: 'pop', stack: 'boom' }[lv.type];
     if (kind === 'home') s.items.filter(function (i) { return i.state === 'placed' && i.num !== undefined; }).sort(function (a, b) { return a.y - b.y; }).forEach(function (i, q) { spots.push({ x: i.x, y: i.y, a: HOMES[(lv.n + q) % 8] }); });
     else for (let i = 0; i < (kind === 'pop' ? 5 : 3); i++) {
       const pet = PETS[(n * 3 + i) % 8];
       if (kind === 'feed') spots.push({ x: (i - 1) * 2.8, y: 0.75, b: pet[0], a: pet[1] });
       else if (kind === 'gift') spots.push({ x: (i - 1) * 2.5, y: 0.75, b: '🎁', a: TOYS[(n * 3 + i) % 8] });
       else if (kind === 'grow') spots.push({ x: (i - 1) * 2.5, y: 0.6, b: '🌱', a: BLOOM[(n * 3 + i) % 6] });
-      else if (kind === 'boom') spots.push({ x: (i - 1) * 2.5, y: 0.7, b: '🚀', a: '' });
-      else spots.push({ x: (i - 2) * 1.7, y: 3.9 + (i % 2) * 0.7, b: '🎈', a: '' });
+      else if (kind === 'boom') spots.push({ x: (i - 1) * 2.5, y: up + 0.7, b: '🚀', a: '' });
+      else spots.push({ x: (i - 2) * 1.7, y: up + 3.9 + (i % 2) * 0.7, b: '🎈', a: '' });
     }
-    fin = { kind: kind, spots: spots, stars: stars, idle: 0, end: 0 };
-    s.items.forEach(function (i) { if (kind !== 'home' && kind !== 'pop' && lv.type !== 'bridge') i.state = 'gone'; });
+    fin = { kind: kind, spots: spots, stars: stars, up: up, idle: 0, end: 0 };
+    s.items.forEach(function (i) { if (kind !== 'home' && kind !== 'pop' && lv.type !== 'bridge' && lv.type !== 'stack') i.state = 'gone'; });
     finger = null; hang = false; buttons();
     say(kind === 'home' ? pick('Засели звірят у будинок!', 'Сюрприз!') : FIN_SAY[kind], true);
   }
@@ -197,7 +208,7 @@
         if (!q.done) { if (!k) { art.dot(x + 48, y - 66, 27 * wait, '#fff'); art.dot(x + 28, y - 40, 6, '#fff'); pic(q.a, x + 48, y - 64, 32); } } else pic('❤️', x + 44, y - 58 - hop, 30);
       } else if (fin.kind === 'gift') pic(q.done ? q.a : q.b, x, y - hop, (q.done ? 82 : 74) * (q.done ? 1 : wait));
       else if (fin.kind === 'grow') { const g = q.done ? Math.min(1, 0.5 + (q.t - FLY) * 2) : 0; pic(g ? q.a : q.b, x, g ? Y(0) - 44 * g : y + 6, g ? 96 * g : 52 * wait); }
-      else if (fin.kind === 'boom') { if (!q.done) { ctx.save(); ctx.translate(x, y - k * k * (s.jib - 2) * M); ctx.rotate(-Math.PI / 4); pic(q.b, 0, 0, 62 * (k ? 1 : wait)); ctx.restore(); } }
+      else if (fin.kind === 'boom') { if (!q.done) { ctx.save(); ctx.translate(x, y - k * k * (s.jib - 2 - fin.up) * M); ctx.rotate(-Math.PI / 4); pic(q.b, 0, 0, 62 * (k ? 1 : wait)); ctx.restore(); } }
       else if (!q.done) pic(q.b, x + Math.sin(t * 1.5 + i * 2) * 8, y + Math.sin(t * 2 + i) * 9, 78);
       if (k > 0 && k < 1 && (fin.kind === 'home' || fin.kind === 'feed' || fin.kind === 'grow')) { const e = k * k; pic(fin.kind === 'grow' ? '💧' : q.a, from[0] + (x - from[0]) * k, from[1] + (y - from[1]) * e, 44); }
     });
@@ -249,8 +260,9 @@
       if (q) serve(q); else { spark(p[0], p[1], 8, GOLD); audio.sfx('pop'); }
       return;
     }
-    if (hang && s.held) { finger = { id: e.pointerId, x: e.clientX, y: e.clientY, t: t, place: p[0], far: 0 }; return; }
+    if (hang && s.held) { finger = { id: e.pointerId, x: e.clientX, y: e.clientY, t: t, place: p[0], placeY: p[1], far: 0 }; return; }
     hang = false;
+    if (lv.type === 'stack') { s.drop(); return; } // торкнись будь-де
     const it = itemAt(p);
     if (it && s.grab(it)) { s.moved = true; finger = { id: e.pointerId, x: e.clientX, y: e.clientY, t: t, far: 0 }; return; }
     if (lv.type === 'smash' && s.phase === 'play' && !s.held) { // дотик по стіні — куля б'є туди
@@ -272,7 +284,7 @@
     const f = finger, it = s.held, tap = f.far < 12 && t - f.t < 0.35;
     finger = null;
     if (!it) { hang = false; return; }
-    if (f.place !== undefined && tap) { hang = false; if (it.kind !== 'ball' && Math.abs(f.place) > sim.HALF + 0.4) s.release(); else s.carry(it, clamp(f.place, -sim.HALF, sim.HALF)); return; }
+    if (f.place !== undefined && tap) { hang = false; if (it.kind !== 'ball' && Math.abs(f.place) > sim.HALF + 0.4) s.release(); else s.carry(it, clamp(f.place, -sim.HALF, sim.HALF), f.placeY); return; }
     if (tap && it.kind !== 'ball' && e.type === 'pointerup') { hang = true; s.pull(cam.tall ? 0 : 1.5, s.top() + it.h + 1); return; }
     hang = false;
     s.release();
@@ -351,32 +363,44 @@
     }
   }
   function drawRack() {
-    if (lv.type === 'smash' || fin) return;
+    if (lv.type === 'smash' || lv.type === 'stack' || fin) return;
     if (cam.tall) { art.rack(0, Y(-1.72), 9.6 * M, 4.2 * M, [], true); return; }
     art.rack(X(8), Y(3.35), 4.9 * M, 3.35 * M, [Y(0.1), Y(1.76)]);
   }
   function drawItem(it) {
-    if (it.state === 'gone') return;
+    if (it.state === 'gone' || it.state === 'wait') return;
     const want = it.state === 'rack' || it.state === 'back' ? rackScale(it) : 1;
     it.sc = it.sc === undefined ? want : it.sc + (want - it.sc) * 0.25;
     const pop = it.state === 'rack' && it.t < 0.3 && !it.seen ? Math.max(0, it.t / 0.3) : (it.seen = true, 1);
     if (!pop) return;
     let x = it.x;
     if (it.state === 'locked' && lv.type === 'word') x += trainX();
+    let lift = 0;
+    if (it.state === 'locked' && lv.type === 'puzzle') { const o = alive(); x += o[0]; lift = o[1]; }
     const no = it.no && s.t - it.no < 0.5 ? Math.sin((s.t - it.no) * 50) * 4 : 0;
-    ctx.save(); ctx.translate(X(x) + no, Y(it.y)); ctx.rotate(-it.a); ctx.scale(it.sc * pop, it.sc * pop);
+    ctx.save(); ctx.translate(X(x) + no, Y(it.y + lift)); ctx.rotate(-it.a); ctx.scale(it.sc * pop, it.sc * pop);
     art.item(it, it.w * M, it.h * M, t);
     ctx.restore();
   }
+  // Складена картинка оживає: ракета летить, машинка їде, решта підстрибує.
+  function alive() {
+    const m = lv.tasks[s.task].move, q = s.phase === 'out' ? Math.max(0, s.phaseT - 1) : s.phase === 'win' && m !== 'hop' ? 9 : 0;
+    if (!q) return [0, 0];
+    return m === 'fly' ? [Math.sin(q * 20) * 0.03, q * q * 3] : m === 'drive' ? [q * q * 3, Math.abs(Math.sin(q * 12)) * 0.06] : [0, Math.abs(Math.sin(q * 6)) * 0.35 * Math.max(0, 1 - q / 2.6)];
+  }
   function trainX() { return s.phase === 'out' && lv.type === 'word' ? Math.pow(Math.max(0, s.phaseT - 1.5), 2) * 5 : 0; }
   function drawBoard() {
-    if (fin) return;
+    if (fin || lv.type === 'puzzle') return;
     const k = task(), x = X(BOARD_X), y = Y(boardY()), type = lv.type;
     if (type === 'tower') {
       const placed = s.items.filter(function (i) { return i.state === 'placed' && i.num !== undefined; }).length, row = k.given.concat(k.want.slice(0, placed)).slice(-2);
       if (s.roof) return;
       art.board(x, y, 176, 66);
       row.concat('?').forEach(function (v, i) { art.text(String(v), x - 56 + i * 56, y + 2, 36, v === '?' ? '#fb8c00' : '#1d3557'); });
+    } else if (type === 'stack') {
+      const n = s.items.filter(function (i) { return i.state === 'placed'; }).length;
+      const bx = cam.tall ? 0 : X(5.6), by = cam.tall ? Y(s.jib + 1.9) : y; // осторонь від блока, що гойдається
+      art.board(bx, by, 150, 66); art.text(n + ' / ' + k.floors, bx, by + 2, 34, n === k.floors ? '#43a047' : '#1d3557');
     } else if (type === 'smash') {
       if (s.phase === 'out' || s.phase === 'boom') { art.board(x, y, 130, 72); art.text(String(k.num), x, y + 3, 50, '#43a047'); return; }
       const w = Math.max(150, k.text.length * 19 + 40);
@@ -397,6 +421,8 @@
   function drawScene() {
     const type = lv.type, k = task();
     if (type === 'tower') { ctx.save(); art.steelBase(k.given); ctx.restore(); }
+    if (type === 'stack') art.box(-95, -50, 190, 50, 5, '#78909c', 'rgba(0,0,0,.22)', 3);
+    if (type === 'puzzle' && s.phase === 'play') s.spots.forEach(function (q) { if (q.it) return; ctx.save(); ctx.translate(X(q.x), Y(q.y)); art.shape(q.shape, q.w * M, q.h * M, null); ctx.restore(); });
     if (type === 'load' && !lv.scale) { ctx.save(); ctx.translate(X(s.truck.x), 0); art.truckBack(); ctx.restore(); }
     if (lv.scale && !fin) { const y = s.truck.y === undefined ? 1.85 : s.truck.y; art.scale(X(-2.9), Y(2.4 - y), X(sim.PAN), Y(y), k.pic, k.need, t, s.phase === 'out'); }
     if (type === 'sort') s.bins.forEach(function (b) { art.bin(X(b.x), b.key, k.tens, false, 0); });
@@ -417,7 +443,8 @@
       const g = k.need * core.UNIT / 2, q = s.phase === 'out' ? Math.max(0, s.phaseT - 0.9) : 0, x = -g - 0.75 + q * q * 2.6;
       ctx.save(); ctx.translate(X(x), Y(0.5) - Math.abs(Math.sin(t * 9)) * (q ? 3 : 1)); ctx.scale(-1, 1); art.pic(['🚒', '🚜', '🚌', '🚓', '🚑'][(lv.n + s.task) % 5], 0, 0, 62); ctx.restore();
     }
-    s.items.filter(function (i) { return i.state !== 'rack' && i !== s.held && i.state !== 'back'; }).forEach(drawItem);
+    s.items.filter(function (i) { return i.state !== 'rack' && i !== s.held && i.state !== 'back'; }).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(drawItem);
+    if (type === 'puzzle' && s.phase !== 'play') { const o = alive(); art.face(X(k.face[0] + o[0]), Y(k.face[1] + o[1]), 9, t); if (k.move === 'fly' && s.phase === 'out' && s.phaseT > 0.7) spark(o[0], o[1] + 0.3, 3, ['#ffca28', '#ff7043', '#fff'], 0.7); }
     if (type === 'load' && !lv.scale) { ctx.save(); ctx.translate(X(s.truck.x), 0); art.truckFront(s.truck.x * 2.5, sag + Math.min(8, s.truck.sum / k.need * 5)); ctx.restore(); }
     if (type === 'sort') s.bins.forEach(function (b) { art.bin(X(b.x), b.key, k.tens, true, Math.sin((b.hop || 0) / 0.35 * Math.PI) * 9); });
   }
@@ -429,15 +456,16 @@
   function hand(x, y) { ctx.font = '62px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#000'; ctx.fillText('👆', x - 22, y); }
   function hint() {
     if (fin || state !== 'play' || s.phase !== 'play' || finger) return;
+    if (lv.type === 'stack') { if (s.idle > (s.level < 2 && lv.n < 8 ? 1.5 : 7)) hand(X(s.mid) + 60, Y(s.level + 1.2) + Math.abs(Math.sin(t * 5)) * 14); return; }
     if (hang) { const a = Math.abs(Math.sin(t * 4)) * 10; hand(0, Y(1.6) + a); return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
     // Де треба набрати рівно стільки, рука веде все перше завдання.
-    const first = s.task === 0 && (lv.n < 6 && !s.moved || lv.n === 1 || lv.n === 4 || lv.n === 7);
+    const first = s.task === 0 && (lv.n < 8 && !s.moved || lv.n === 1 || lv.n === 5 || lv.n === 9);
     if (s.held || s.idle < (first ? (s.moved ? 3.5 : 2) : 13)) return;
     const a = s.answer();
     if (!a) return;
     if (!first) helped = true;
-    const p = (t * 0.6) % 1.4, k = Math.min(1, p), e = k * k * (3 - 2 * k), y1 = lv.type === 'smash' ? 1.2 : a.off ? 1 : Math.max(0.8, lv.type === 'tower' ? s.top() + 0.6 : 0.9);
+    const p = (t * 0.6) % 1.4, k = Math.min(1, p), e = k * k * (3 - 2 * k), y1 = lv.type === 'smash' ? 1.2 : a.y !== undefined ? a.y : a.off ? 1 : Math.max(0.8, lv.type === 'tower' ? s.top() + 0.6 : 0.9);
     hand(X(a.it.x + (a.x - a.it.x) * e), Y(a.it.y + (y1 - a.it.y) * e + Math.sin(e * Math.PI) * 1.4));
   }
 
@@ -464,10 +492,10 @@
         if (progress.gifts[i]) art.pic(progress.gifts[i], 72, -24 - (i === fresh ? Math.abs(Math.sin(t * 5)) * 8 : 0), 50);
         for (let q = 0; q < 3; q++) { art.star((q - 1) * 25, 40, 12); ctx.fillStyle = q < st ? '#ffd000' : 'rgba(0,0,0,.35)'; ctx.fill(); }
       } else if (i === progress.level) {
-        const cr = core.CRANES[i % core.CRANES.length], b = 1 + Math.sin(t * 5) * 0.03;
+        const cr = core.craneAt(i), b = 1 + Math.sin(t * 5) * 0.03;
         ctx.setLineDash([12, 9]); art.box(-78, -112, 156, 112, 12, 'rgba(255,255,255,.35)', '#fff', 5); ctx.setLineDash([]);
         ctx.save(); ctx.scale(0.72, 0.72); art.crane(cr, -70, 0, -300, 130, [0.4, 0.8], t); art.hook(60, -300, 60 + Math.sin(t * 2) * 6, -200); ctx.restore();
-        ctx.save(); ctx.translate(36, -56); ctx.scale(b, b); art.pic({ tower: '🏢', load: '🚚', smash: '💥', word: '🚂', bridge: '🌉', sort: '🚢' }[core.typeAt(i)], 0, 0, 62); ctx.restore();
+        ctx.save(); ctx.translate(36, -56); ctx.scale(b, b); art.pic({ puzzle: '🧩', stack: '🎯', tower: '🏢', load: '🚚', smash: '💥', word: '🚂', bridge: '🌉', sort: '🚢' }[core.typeAt(i)], 0, 0, 62); ctx.restore();
         art.text(String(i + 1), 58, -100, 28, '#fff', '#1d6fb8');
       } else { ctx.setLineDash([10, 10]); art.box(-70, -60, 140, 60, 10, 'rgba(255,255,255,.18)', 'rgba(255,255,255,.7)', 4); ctx.setLineDash([]); art.text('?', 0, -28, 38, 'rgba(255,255,255,.9)'); }
       ctx.restore();
@@ -494,7 +522,9 @@
 
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(back, 0, 0, canvas.width, canvas.height);
+    const rise = s && cam.lift ? cam.lift * cam.u * scr.dpr * 0.45 : 0; // вежа росте — краєвид опускається
+    if (rise) { ctx.fillStyle = theme.sky[0]; ctx.fillRect(0, 0, canvas.width, rise + 2); }
+    ctx.drawImage(back, 0, rise, canvas.width, canvas.height);
     ctx.setTransform(scr.dpr, 0, 0, scr.dpr, 0, 0);
     if (state === 'menu') return;
     if (!theme.dark) for (let i = 0; i < 3; i++) { const m = Math.min(scr.w, scr.h) / 420, x = ((i * 330 * m + t * 7) % (scr.w + 200 * m)) - 100 * m, y = (70 + i * 34) * m; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x, y, 16 * m, 0, 7); ctx.arc(x + 20 * m, y - 7 * m, 20 * m, 0, 7); ctx.arc(x + 42 * m, y, 14 * m, 0, 7); ctx.fill(); }

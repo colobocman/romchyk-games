@@ -14,7 +14,7 @@ every = list(dict.fromkeys(re.findall(r"\['([А-ЯІЇЄҐ]{2,})', '", core)))
 words = [w for w in every if len(w) < 5]  # довше — читаємо по літерах
 keys = sorted(set(letters) | set(''.join(every))) + [f'{i}!' for i in range(1, 61)] + [f'{i}?' for i in range(1, 11)] + [f'{i} плюс' for i in range(1, 11)]
 keys += [f'{i} мінус' for i in range(2, 11)] + ['Скільки буде']
-keys += [w[0] + w[1:].lower() + '!' for w in words]
+keys += [w[0] + w[1:].lower() + '!' for w in words + re.findall(r"name: '([А-ЯІЇЄҐ]+)'", core)]
 keys += re.findall(r"'([А-ЯІЇЄҐ][^']*(?:!|\?|\.\.\.))'", main)
 out, miss = {}, []
 for k in dict.fromkeys(keys):
