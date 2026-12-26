@@ -158,12 +158,13 @@
         tens.sort().forEach(function (t) { const u = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
         return [{ tens: true, bins: tens.map(String), items: items }];
       }
+      // Другий захід удвічі коротший, щоб не набридло.
       if (d % 2) return [0, 1].map(function (r) { // приклад їде до своєї відповіді
         const bins = shuffled((d < 2 ? [3, 4, 5, 6] : [4, 5, 6, 7, 8, 9, 10]), rng).slice(0, 3).sort(function (a, b) { return a - b; }), items = [];
         bins.forEach(function (sum) {
           const seen = {};
-          while (Object.keys(seen).length < 2) {
-            const minus = d > 2 && r && Object.keys(seen).length === 1 && sum < 9, a = minus ? int(rng, sum + 1, 9) : int(rng, 1, sum - 1), b = Math.abs(sum - a), text = a + (minus ? '−' : '+') + b;
+          while (Object.keys(seen).length < 2 - r) {
+            const minus = d > 2 && Object.keys(seen).length === 1 - r && sum < 9, a = minus ? int(rng, sum + 1, 9) : int(rng, 1, sum - 1), b = Math.abs(sum - a), text = a + (minus ? '−' : '+') + b;
             if (seen[text] || (minus && b > 5)) continue;
             seen[text] = 1; items.push({ label: text, say: [a + (minus ? ' мінус' : ' плюс'), b + '?'], bin: String(sum), w: 1.14, h: 1.05 });
           }
@@ -171,9 +172,9 @@
         return { sums: true, bins: bins.map(String), items: items };
       });
       const early = ['К', 'Л', 'С', 'В'];
-      return [0, 1].slice(0, d ? 2 : 1).map(function () {
+      return [0, 1].slice(0, d ? 2 : 1).map(function (r) {
         const ls = shuffled(d < 2 ? early : Object.keys(core.PORT), rng).slice(0, 3), items = [];
-        ls.forEach(function (l) { (d < 2 ? core.PORT[l] : shuffled(core.PORT[l], rng)).slice(0, 2).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
+        ls.forEach(function (l) { (d < 2 ? core.PORT[l] : shuffled(core.PORT[l], rng)).slice(0, 2 - r).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
         return { bins: ls, items: items };
       });
     }
