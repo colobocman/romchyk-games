@@ -31,7 +31,8 @@
   }
   function label(str, h) {
     const r = h * 0.37;
-    if (str.length > 1) { box(-r * 1.35, -r, r * 2.7, r * 2, r * 0.7, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
+    if (str.length > 2) { box(-r * 1.4, -r * 0.8, r * 2.8, r * 1.6, r * 0.5, '#fff'); art.text(str, 0, 2, r * 1.26, '#263238'); }
+    else if (str.length > 1) { box(-r * 1.35, -r, r * 2.7, r * 2, r * 0.7, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
     else { dot(0, 0, r, '#fff'); art.text(str, 0, 2, r * 1.6, '#263238'); }
   }
   art.item = function (it, w, h, t) {
@@ -67,7 +68,8 @@
       if (side > 12) [-1, 1].forEach(function (k) { const x = k * (h * 0.52 + side / 2); box(x - 8, -11, 16, 22, 3, '#fff3b0', shade, 2); });
       label(it.label, h); return;
     }
-    panel(w, h, it.color, 9); label(it.label, h);
+    panel(w, h, it.color, 9);
+    if (it.pic) { dot(0, 0, h * 0.4, '#fff'); art.pic(it.pic, 0, 2, h * 0.56); } else label(it.label, h);
   };
   art.steelBase = function (nums) { // підмурок із двома першими числами
     [[1.75, 0, '#78909c'], [1.5, 1, '#90a4ae']].forEach(function (r, i) {
@@ -91,6 +93,16 @@
     dot(182, -50, 6, '#ffe066');
     c.restore();
     [-85, -45, 150].forEach(function (x) { wheel(x, -20, 20, spin); });
+  };
+  // Ваги: ліворуч звір, праворуч шалька; y1, y2 — низ шальок, x1, x2 — їхні середини.
+  art.scale = function (x1, y1, x2, y2, pic, num, t, calm) {
+    const m = (x1 + x2) / 2;
+    poly([[m - 46, 0], [m - 15, -34], [m + 15, -34], [m + 46, 0]], '#8d6e63', '#5d4037');
+    line([[x1, y1 + 11], [x2, y2 + 11]], '#5d4037', 13); line([[x1, y1 + 11], [x2, y2 + 11]], '#ffb300', 7); dot(m, (y1 + y2) / 2 + 11, 11, '#5d4037');
+    [[x1, y1, 62], [x2, y2, 88]].forEach(function (q) { line([[q[0], q[1] + 11], [q[0], q[1] + 4]], '#5d4037', 9); box(q[0] - q[2], q[1] - 5, q[2] * 2, 11, 5, '#26a69a', '#00695c', 3); });
+    [-1, 1].forEach(function (q) { box(x2 + q * 85 - 4, y2 - 25, 8, 26, 3, '#26a69a', '#00695c', 2); });
+    art.pic(pic, x1, y1 - 52 - (calm ? Math.abs(Math.sin(t * 9)) * 12 : 0), 92);
+    dot(x1 + 38, y1 - 22, 21, '#fff'); art.text(num, x1 + 38, y1 - 20, String(num).length > 1 ? 24 : 30, '#c1121f');
   };
   function wheel(x, y, r, spin) {
     dot(x, y, r, '#263238'); dot(x, y, r * 0.55, '#b0bec5');
@@ -116,6 +128,7 @@
     dot(60, -44, 5, '#ffe066'); poly([[56, -24], [76, -3], [52, -3]], '#90a4ae');
     wheel(-28, -15, 15, spin); wheel(12, -11, 11, spin); wheel(40, -11, 11, spin);
   };
+  art.bubble = function (x, y, r, pic) { dot(x + 3, y + 4, r, 'rgba(0,0,0,.18)'); dot(x, y, r, '#fff'); art.pic(pic, x, y + r * 0.06, r * 1.15); };
   art.bin = function (x, key, tens, front, hop) {
     if (!front) { box(x - 62, -104, 124, 100, 4, 'rgba(0,0,0,.28)'); return; }
     c.save(); c.translate(x, -hop);

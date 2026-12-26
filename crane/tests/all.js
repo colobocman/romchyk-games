@@ -1,26 +1,44 @@
 const { check, done } = require('./t.js');
 const core = require('../js/core.js'), sim = require('../js/sim.js');
-const N = 180, bad = [];
-for (let n = 0; n < N; n++) {
-  const lv = core.makeLevel(n);
-  lv.tasks.forEach((k) => {
-    const nums = k.items.map((i) => i.num);
-    if (k.items.length > 6) bad.push(n + ' не влізе на склад');
+const N = 360, bad = [];
+let big = 0, seen = 0;
+for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
+  const lv = core.makeLevel(n, ease), k = Math.floor(n / 6);
+  lv.tasks.forEach((q) => {
+    const nums = q.items.map((i) => i.num), no = (why) => bad.push(n + '/' + ease + ' ' + why);
+    if (q.items.length > 6) no('не влізе на склад');
+    if (!ease) { nums.concat(q.cols || []).forEach((x) => { if (x !== undefined) { seen++; if (x > 10) big++; } }); if (n < 12 && nums.concat(q.cols || []).some((x) => x > 12)) no('рано для великих чисел'); }
     if (lv.type === 'tower') {
-      const row = k.given.concat(k.want), step = row[1] - row[0];
-      if (row.some((x, i) => x < 0 || x > 60 || (i && x - row[i - 1] !== step))) bad.push(n + ' ряд ' + row);
-      if (k.want.some((x) => nums.filter((y) => y === x).length !== 1)) bad.push(n + ' блоки ряду');
+      const row = q.given.concat(q.want), step = row[1] - row[0];
+      if (row.some((x, i) => x < 1 || x > 60 || (i && x - row[i - 1] !== step)) || q.want.length < 4) no('ряд ' + row);
+      if (q.want.some((x) => nums.filter((y) => y === x).length !== 1)) no('блоки ряду');
+      if (nums.length <= q.want.length) no('немає зайвих');
     }
-    if (lv.type === 'load' || lv.type === 'bridge') { if (!core.subset(nums, k.need)) bad.push(n + ' не складається ' + k.need); if (nums.includes(k.need)) bad.push(n + ' готова відповідь ' + k.need); if (k.need > 50) bad.push(n + ' понад 50'); }
-    if (lv.type === 'bridge' && k.need > 10) bad.push(n + ' задовгий міст');
+    if (lv.type === 'load' || lv.type === 'bridge') {
+      const pick = core.subset(nums, q.need);
+      if (!pick || pick.length !== q.count) no('не складається ' + q.need);
+      if (nums.includes(q.need)) no('готова відповідь ' + q.need);
+      if (q.need > (lv.type === 'bridge' || k < 6 ? 10 : 30)) no('завелика сума ' + q.need);
+      if (k < 2 && q.count > 2) no('три числа зарано');
+    }
     if (lv.type === 'smash') {
-      if (new Set(k.cols).size !== k.cols.length || !k.cols.includes(k.num) || k.cols.length < 3 || k.cols.length > 4 || k.cols.some((x) => x < 1)) bad.push(n + ' стіни ' + k.cols);
-      if (k.kind === 'plus' && k.a + k.b !== k.num || k.kind === 'minus' && k.a - k.b !== k.num) bad.push(n + ' приклад ' + k.text);
+      if (new Set(q.cols).size !== q.cols.length || !q.cols.includes(q.num) || q.cols.length < 3 || q.cols.length > 4 || q.cols.some((x) => x < 1)) no('стіни ' + q.cols);
+      if (q.kind !== 'next') {
+        const t = q.text.replace(/−/g, '-'), parts = t.match(/\d+/g).map(Number);
+        if (q.kind === 'gap' ? parts[0] + q.num !== parts[1] : eval(t) !== q.num) no('приклад ' + q.text);
+        if (parts.concat(q.cols).some((x) => x > 10) || (k < 3 && parts.length > 2)) no('заскладно ' + q.text);
+      }
     }
-    if (lv.type === 'word') { const left = k.items.map((i) => i.label); [...k.word].forEach((l) => { const i = left.indexOf(l); if (i < 0) bad.push(n + ' літера ' + l); left.splice(i, 1); }); }
-    if (lv.type === 'sort' && k.items.some((i) => (k.tens ? String(Math.floor(i.num / 10)) : i.label[0]) !== i.bin || !k.bins.includes(i.bin))) bad.push(n + ' ящики');
+    if (lv.type === 'word') {
+      const left = q.items.map((i) => i.label);
+      (q.row ? q.row.slice(q.given) : [...q.word]).forEach((l) => { const i = left.indexOf(l); if (i < 0) no('літера ' + l); left.splice(i, 1); });
+      if (q.word && q.word !== 'РОМЧИК' && (q.word.length < 3 || q.word.length > 4)) no('довге слово ' + q.word);
+    }
+    if (lv.type === 'sort' && q.items.some((i) => (q.tens ? String(Math.floor(i.num / 10)) : q.sums ? String(eval(i.label.replace('−', '-'))) : i.label[0]) !== i.bin || !q.bins.includes(i.bin))) no('ящики');
   });
 }
+check('числа понад десять — зрідка: ' + Math.round(big / seen * 100) + '%', big / seen < 0.3);
+check('починаємо з ТАТО, МАМА, БАБА, РОМЧИК', [3, 9].map((n) => core.makeLevel(n).tasks.map((q) => q.word).filter(Boolean)).join() === 'ТАТО,МАМА,БАБА,РОМЧИК');
 check('рівні правильні: ' + bad.slice(0, 6).join('; '), !bad.length);
 check('шість різних місій поспіль', new Set([0, 1, 2, 3, 4, 5].map(core.typeAt)).size === 6);
 for (let n = 0; n < 20; n++) check('наступний кран інший', core.makeLevel(n).crane !== core.makeLevel(n + 1).crane);
@@ -29,14 +47,15 @@ check('той самий рівень — ті самі завдання', JSON.
 // --- фізика: проходимо рівні по-справжньому ---
 let seed = 11; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const RACK = (i) => [8 + (i % 3 - 1) * 1.62, 0.78 + Math.floor(i / 3) * 1.66];
-function play(n, mad) { // mad — стільки секунд дитина тягає що попало, далі кран допомагає сам
+const TALL = (i) => [(i % 3 - 1) * 3, -2.75 - Math.floor(i / 3) * 2.1]; // телефон сторч: склад під майданчиком
+function play(n, mad, tall) { // mad — стільки секунд дитина тягає що попало, далі кран допомагає сам
   const lv = core.makeLevel(n), s = sim.create(lv), seen = {};
   let t = 0, hold = 0, x = 0, y = 0;
   while (!s.done && t < 400) {
-    s.layout({ rack: RACK, jib: lv.type === 'tower' ? Math.max(6.9, s.top() + 3.7) : 6.9 });
+    s.layout({ rack: tall ? TALL : RACK, jib: lv.type === 'tower' ? Math.max(6.9, s.top() + 3.7) : 6.9 });
     s.step(1 / 60).forEach((e) => { seen[e.type] = (seen[e.type] || 0) + 1; });
     t += 1 / 60;
-    if (s.items.some((i) => ![i.x, i.y, i.a].every(isFinite) || i.y < -12)) return { lost: true, s, seen };
+    if (s.items.some((i) => ![i.x, i.y, i.a].every(isFinite) || i.y < -14)) return { lost: true, s, seen };
     if (t < mad) {
       if (s.held && !s.busy()) { if (R() < 0.05) { x = R() * 12 - 5; y = R() * 7; } s.pull(x, y); if ((hold -= 1 / 60) < 0) s.release(); }
       else if (!s.held && R() < 0.04) { const i = s.items[Math.floor(R() * s.items.length)]; if (i && s.canGrab(i)) { s.grab(i); hold = R() * 2; x = R() * 9 - 4; y = 2 + R() * 5; } }
@@ -46,7 +65,13 @@ function play(n, mad) { // mad — стільки секунд дитина тя
   return { s, seen, t };
 }
 for (let n = 0; n < 36; n++) { const r = play(n, 0); check('рівень ' + n + ' проходиться без помилок', r.s.done && r.s.stars() === 3); }
+for (let n = 0; n < 48; n++) { const r = play(n, 0, true); check('сторч рівень ' + n + ' проходиться без помилок', r.s.done && r.s.stars() === 3); }
 for (let n = 0; n < 18; n++) { const r = play(n, 40); check('навмання рівень ' + n + ' не ламається', !r.lost && r.s.done && r.s.stars() >= 1); }
+{ // вагонам, вагам і складності
+  const p = core.load('{"level":14,"ease":0}'); core.adapt(p, 1, 0); check('важко — легше', p.ease === 1); core.adapt(p, 3, 0); check('легко — назад', p.ease === 0);
+  check('прикраси: три різні', new Set(core.giftsFor(7)).size === 3);
+  check('прикраси зберігаються', core.load(JSON.stringify({ level: 2, gifts: { 1: core.GIFTS[0], 5: '<b>' } })).gifts[1] === core.GIFTS[0] && !core.load('{"gifts":{"5":"<b>"}}').gifts[5]);
+}
 { // вежа справді падає, а блоки повертаються на склад
   const s = sim.create(core.makeLevel(0)); s.layout({ rack: RACK, jib: 9 });
   const run = (sec) => { let e = []; for (let i = 0; i < sec * 60; i++) e = e.concat(s.step(1 / 60)); return e.map((q) => q.type); };
@@ -64,9 +89,13 @@ check('збереження: зіпсоване', core.load('{oops').level === 0
 const fs = require('fs'), path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const voice = require('../js/voice-data.js'), main = read('js/main.js'), html = read('index.html'), sw = read('sw.js');
-[...main.matchAll(/'([А-ЯІЇЄҐ][^']*(?:!|\?|\.\.\.))'/g)].forEach((m) => check('запис: ' + m[1], voice[m[1]]));
+const spare = [...main.matchAll(/pick\(('[^)]*')\)/g)].map((m) => m[1].split("', '").map((x) => x.replace(/'/g, ''))); // чекають запису, мають запасну фразу
+spare.forEach((a) => check('запасна фраза: ' + a, voice[a[a.length - 1]]));
+const may = new Set(spare.flatMap((a) => a.slice(0, -1)));
+[...main.matchAll(/'([А-ЯІЇЄҐ][^']*(?:!|\?|\.\.\.))'/g)].forEach((m) => { if (!may.has(m[1])) check('запис: ' + m[1], voice[m[1]]); });
 const words = core.WORDS.concat(...Object.values(core.PORT)).map((w) => w[0]);
-words.forEach((w) => { check('слово ' + w, voice[w[0] + w.slice(1).toLowerCase() + '!']); });
+const mute = [...new Set(words)].filter((w) => !voice[w[0] + w.slice(1).toLowerCase() + '!']);
+if (mute.length) console.log('слова без голосу (гра читає їх по літерах):', mute.join(' '));
 core.WORDS.forEach((w) => [...w[0]].forEach((l) => check('літера ' + l, voice[l])));
 core.LETTERS.forEach((l) => check('літера ' + l, voice[l]));
 const wait = []; for (let i = 1; i <= 60; i++) if (!voice[i + '!']) wait.push(i);

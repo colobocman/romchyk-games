@@ -5,7 +5,7 @@
   const node = typeof window === 'undefined';
   const core = node ? require('./core.js') : root.core;
   const P = node ? require('./planck.min.js') : window.planck;
-  const STEP = 1 / 60, HALF = 4.3, U = core.UNIT;
+  const STEP = 1 / 60, HALF = 4.3, U = core.UNIT, PAN = 1.7;
 
   function create(lv) {
     const world = new P.World({ gravity: { x: 0, y: -13 } });
@@ -37,6 +37,8 @@
     function drop(it) { if (it.body) { world.destroyBody(it.body); it.body = null; } }
     function solid(it, on) { for (let f = it.body.getFixtureList(); f; f = f.getNext()) f.setSensor(!on); it.ghost = !on; }
     function sync(it) { const p = it.body.getPosition(); it.x = p.x; it.y = p.y; it.a = it.body.getAngle(); }
+    // Під шалькою вагів ящик ще прозорий: на телефоні склад саме під нею.
+    function under(it) { return !!lv.scale && Math.abs(it.x - PAN) < 1.8 + it.w / 2 && it.y - it.h / 2 < s.truck.y + 0.1; }
     function touching(it, test) {
       for (let e = it.body.getContactList(); e; e = e.next) if (e.contact.isTouching() && (!test || test(e.other))) return true;
       return false;
@@ -61,6 +63,13 @@
         s.base = 2; s.roof = null;
       } else if (type === 'load') {
         fill(t.items, 'crate');
+        if (lv.scale) { // ваги: ліворуч звір, праворуч шалька для ящиків
+          const q = world.createBody({ type: 'kinematic', position: { x: PAN, y: 1.85 } });
+          wall(0, -0.1, 1.7, 0.1, q); wall(-1.68, 0.2, 0.07, 0.3, q); wall(1.68, 0.2, 0.07, 0.3, q);
+          sceneBodies = [q];
+          s.truck = { body: q, x: 0, sum: 0, over: false };
+          emit('task'); return;
+        }
         const b = world.createBody({ type: 'kinematic', position: { x: -13, y: 0 } });
         wall(0, 0.95, 2.3, 0.12, b); wall(-2.35, 1.35, 0.1, 0.5, b); wall(2.35, 1.35, 0.1, 0.5, b); wall(3.05, 1.1, 0.62, 1.1, b);
         sceneBodies = [b];
@@ -86,12 +95,12 @@
         });
       } else if (type === 'word') {
         fill(t.items, 'letter');
-        const n = t.word.length, b = world.createBody();
+        const row = t.row || t.word.split(''), n = row.length, b = world.createBody();
         s.cell = 1.34;
         wall(0, 0.45, n * s.cell / 2, 0.1, b);
         for (let i = 0; i <= n; i++) wall((i - n / 2) * s.cell, 0.72, 0.05, 0.22, b);
         sceneBodies = [b];
-        s.cells = t.word.split('').map(function (l, i) { return { want: l, x: (i - (n - 1) / 2) * s.cell, it: null }; });
+        s.cells = row.map(function (l, i) { return { want: l, x: (i - (n - 1) / 2) * s.cell, it: i < (t.given || 0) ? { given: true } : null }; });
       } else if (type === 'bridge') {
         fill(t.items, 'beam');
         dig(t.need * U);
@@ -99,7 +108,7 @@
         fill(t.items, 'crate');
         const b = world.createBody();
         s.bins = t.bins.map(function (k, i) {
-          const x = (i - 1) * 2.75;
+          const x = (i - (t.bins.length - 1) / 2) * 2.75;
           wall(x, 0.4, 1.22, 0.4, b); wall(x - 1.24, 1.04, 0.07, 1.04, b); wall(x + 1.24, 1.04, 0.07, 1.04, b);
           return { key: k, x: x, n: 0 };
         });
@@ -181,7 +190,7 @@
     }
     // Найвище з того, що вже стоїть.
     s.top = function () {
-      let y = lv.type === 'tower' ? s.base : 1.5;
+      let y = lv.type === 'tower' ? s.base : lv.scale ? 2.5 : 1.5;
       s.items.forEach(function (i) { if ((i.state === 'free' || i.state === 'placed' || i.state === 'locked') && i.kind !== 'ball' && Math.abs(i.x) < HALF) y = Math.max(y, i.y + i.h / 2); });
       return y;
     };
@@ -230,15 +239,20 @@
     }
 
     function loadStep(dt) {
-      const tr = s.truck, t = T(), x = tr.body.getPosition().x;
+      const tr = s.truck, t = T(), x = lv.scale ? 0 : tr.body.getPosition().x, mid = lv.scale ? PAN : 0, half = lv.scale ? 1.75 : 2.35;
       tr.x = x;
+      if (lv.scale) { // шалька йде вниз, коли на ній важче
+        tr.tilt = clamp((tr.sum - t.need) / Math.max(4, t.need), -1, 1);
+        tr.y = tr.body.getPosition().y;
+        tr.body.setLinearVelocity({ x: 0, y: clamp((1.2 - tr.tilt * 0.65 - tr.y) * 4, -1.3, 1.3) });
+      }
       if (s.phase === 'arrive') { tr.body.setLinearVelocity({ x: Math.min(9, Math.max(0.4, -x * 2.2)), y: 0 }); if (x > -0.03) { tr.body.setLinearVelocity({ x: 0, y: 0 }); s.phase = 'play'; emit('ready'); } return; }
       if (s.phase !== 'play') return;
       let sum = 0, calm = true;
       s.items.forEach(function (i) {
         if (i.state !== 'free') return;
         const v = i.body.getLinearVelocity(), slow = Math.hypot(v.x, v.y) < 0.15;
-        if (i.y - i.h / 2 < 0.85 && touching(i, function (b) { return b === ground; }) || i.y < -1 || (slow && touching(i) && Math.abs(i.x) > 2.35 + i.w * 0.4)) { fell(i); return; }
+        if (i.y - i.h / 2 < 0.85 && touching(i, function (b) { return b === ground; }) || i.y < -1 || (slow && touching(i) && Math.abs(i.x - mid) > half + i.w * 0.4)) { fell(i); return; }
         i.in = i.in || touching(i); // ледь підстрибнув у кузові — усе ще вантаж
         if (!i.in) { calm = false; return; }
         sum += i.num; if (!slow) calm = false;
@@ -246,7 +260,7 @@
       if (sum !== tr.sum) { const up = sum > tr.sum; tr.sum = sum; rest = 0; emit('sum', { sum: sum, up: up }); }
       rest = calm && !s.held ? rest + dt : 0;
       if (rest < 0.3) return;
-      if (sum === t.need) {
+      if (sum === t.need && !(lv.scale && Math.abs(tr.y - 1.2) > 0.03)) {
         s.items.forEach(function (i) { if (i.state === 'free') { sync(i); drop(i); setState(i, 'cargo'); i.dx = i.x; } });
         finishTask(2.8);
       } else if (sum > t.need !== tr.over) { tr.over = sum > t.need; if (tr.over) { s.slips++; emit('over', { by: sum - t.need }); } }
@@ -297,7 +311,7 @@
         const n = s.cells.length, inside = Math.abs(i.x) < n * s.cell / 2 + 0.2;
         if (!inside) { if (i.y < 1.3) fell(i); return; }
         const c = s.cells[clamp(Math.round(i.x / s.cell + (n - 1) / 2), 0, n - 1)];
-        if (c.it) { fell(i); return; }
+        if (c.it) { if (T().row) { wrong(i, 'full'); return; } fell(i); return; }
         if (c.want !== i.label) { wrong(i, 'letter'); return; }
         c.it = i; sync(i); drop(i);
         i.from = [i.x, i.y, i.a]; i.to = [c.x, 0.55 + i.h / 2]; setState(i, 'locked');
@@ -334,9 +348,11 @@
         if (!b || i.y > 3.2) { if (i.t > 1 || i.y < 1.2) fell(i); return; }
         if (i.y - i.h / 2 > 1.95 && i.t < 1.2) return;
         if (b.key !== i.bin) { wrong(i, 'bin'); return; }
-        b.n++; setState(i, 'placed');
+        // Кожен ящик стає на своє місце на дні, щоб ніхто не загородив контейнер.
+        sync(i); drop(i);
+        i.from = [i.x, i.y, i.a]; i.to = [b.x + (b.n % 2 ? 0.58 : -0.58), 0.8 + i.h / 2 + Math.floor(b.n / 2) * i.h]; b.n++; setState(i, 'locked');
         emit('sorted', { it: i });
-        if (s.items.every(function (q) { return q.state === 'placed'; })) finishTask(2.4);
+        if (s.items.every(function (q) { return q.state === 'locked'; })) finishTask(2.4);
       });
     }
 
@@ -353,7 +369,7 @@
           const ty = clamp(want.y, -6, s.jib - 0.75), dx = want.x - aim.x, dy = ty - aim.y, d = Math.hypot(dx, dy), k = Math.min(1, max * dt / (d || 1));
           aim.x += dx * k; aim.y += dy * k;
           // Над землею вантаж твердий, а поки він на складі чи всередині чогось — прозорий.
-          if (it.ghost && it.y - lift > 0.04 && Math.abs(it.x) < HALF + 1.5 && !touching(it)) solid(it, true);
+          if (it.ghost && it.y - lift > 0.04 && Math.abs(it.x) < HALF + 1.5 && !touching(it) && !under(it)) solid(it, true);
           joint.setTarget(aim);
           if (it.kind !== 'ball') { // хитається, але не перекидається: стропи тримають рівно
             const b = it.body, a = b.getAngle(), turn = Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
@@ -383,7 +399,7 @@
       if (lv.type === 'smash') smashStep(dt);
       if (s.phase === 'play') { if (lv.type === 'tower') towerStep(); if (lv.type === 'word') wordStep(); if (lv.type === 'bridge') bridgeStep(); if (lv.type === 'sort') sortStep(); }
       if (s.phase === 'out') {
-        if (lv.type === 'load' && s.phaseT > 0.7) s.truck.body.setLinearVelocity({ x: Math.min(11, (s.phaseT - 0.7) * 9), y: 0 });
+        if (lv.type === 'load' && !lv.scale && s.phaseT > 0.7) s.truck.body.setLinearVelocity({ x: Math.min(11, (s.phaseT - 0.7) * 9), y: 0 });
         if (s.phaseT > s.outWait) nextTask();
       }
     }
@@ -421,8 +437,8 @@
         const it = rack[pick[0]];
         if (lv.type === 'bridge') return { it: it, x: -t.need * U / 2 + (s.used + it.num / 2) * U };
         // Де в кузові найнижче.
-        let bx = -1.4, by = 99;
-        [-1.5, -0.4, 0.7, 1.6].forEach(function (x) { let y = 0; on.forEach(function (i) { if (Math.abs(i.x - x) < (i.w + it.w) / 2) y = Math.max(y, i.y + i.h / 2); }); if (y < by - 0.05) { by = y; bx = x; } });
+        let bx = lv.scale ? PAN : -1.4, by = 99;
+        (lv.scale ? [PAN - 1, PAN, PAN + 1] : [-1.5, -0.4, 0.7, 1.6]).forEach(function (x) { let y = 0; on.forEach(function (i) { if (Math.abs(i.x - x) < (i.w + it.w) / 2) y = Math.max(y, i.y + i.h / 2); }); if (y < by - 0.05) { by = y; bx = x; } });
         return { it: it, x: bx };
       }
       // Так не зійдеться: складаємо заново з усього, що є, і прибираємо зайве.
@@ -435,6 +451,6 @@
     return s;
   }
 
-  root.sim = { create: create, HALF: HALF };
+  root.sim = { create: create, HALF: HALF, PAN: PAN };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.sim;
 })(typeof window !== 'undefined' ? (window.RG = window.RG || {}) : {});
