@@ -51,47 +51,192 @@
   }
 
   // --- картки ---
-  const STAR = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><polygon fill="#ff1744" stroke="#fff" stroke-width="4" points="' +
-    Array.from({ length: 24 }, function (_, i) { const a = i * Math.PI / 12, r = i % 2 ? 36 : 46; return (Math.cos(a) * r).toFixed(1) + ',' + (Math.sin(a) * r).toFixed(1); }).join(' ') + '"/></svg>';
+  const SHOW = 3;
+  const done = function (g) { return window.Stats ? Stats.done(g.id) : 0; };
+  function make(name, cls, text, parent) {
+    const e = document.createElement(name);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function picture(name, parent) { const i = new Image(); i.src = 'pics/' + name + '.jpg'; i.alt = ''; parent.appendChild(i); return i; }
   function render() {
     const box = $('games');
     box.textContent = '';
+    let total = 0;
     GAMES.forEach(function (g, i) {
-      const card = document.createElement('div'), n = fresh(g).length, lv = level(g);
-      card.className = 'game';
+      const card = make('div', 'game', null, box), n = fresh(g).length, stars = done(g), won = AWARDS.won(g.id, stars);
+      total += won.length;
       card.setAttribute('role', 'button');
       card.tabIndex = 0;
-      card.setAttribute('aria-label', g.name + (n ? ' Є новинки.' : ''));
+      card.setAttribute('aria-label', g.name + (stars ? ' Пройдено рівнів: ' + stars + '.' : '') + (n ? ' Є новинки.' : ''));
       card.style.setProperty('--c', g.color);
-      card.style.animationDelay = i * 0.08 + 's';
-      const img = new Image();
-      img.src = 'pics/' + g.pic + '.jpg';
-      img.alt = '';
-      card.appendChild(img);
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.textContent = g.name;
-      card.appendChild(name);
-      if (lv > 1) { const l = document.createElement('span'); l.className = 'level'; l.textContent = '⭐ ' + lv; card.appendChild(l); }
-      if (n) {
-        const b = document.createElement('span');
-        b.className = 'new';
-        b.innerHTML = STAR + '<i>НОВЕ</i>';
-        card.appendChild(b);
-      } else { // усе вже бачив — подарунок показує новинки ще раз
-        const b = document.createElement('button');
-        b.className = 'gift';
-        b.textContent = '🎁';
-        b.setAttribute('aria-label', 'Новинки');
-        b.addEventListener('click', function (e) { e.stopPropagation(); wake(); open(g, g.news); });
-        card.appendChild(b);
-      }
+      card.style.animationDelay = i * 0.06 + 's';
+      const shot = make('div', 'shot', null, card);
+      picture(g.pic, shot);
+      if (stars) make('span', 'level', '⭐ ' + stars, shot);
+      make('span', 'name', g.name, card);
+      if (won.length) make('span', 'badge', won[won.length - 1], card); // остання нагорода з цієї гри
+      const b = make('button', 'gift' + (n ? ' new' : ''), '🎁', card); // червоний — є новинки, білий показує їх ще раз
+      b.setAttribute('aria-label', 'Новинки');
+      b.addEventListener('click', function (e) { e.stopPropagation(); wake(); open(g, n ? fresh(g) : g.news); });
       const pick = function () { wake(); if (fresh(g).length) open(g, fresh(g)); else launch(g); };
       card.addEventListener('click', pick);
       card.addEventListener('keydown', function (e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); } });
-      box.appendChild(card);
+    });
+    $('cupN').textContent = total;
+  }
+  // Найбільші картки, які вміщаються на екран без прокрутки.
+  function fit() {
+    const box = $('games'), W = box.clientWidth, H = box.clientHeight, n = GAMES.length, gap = Math.max(12, Math.min(26, Math.min(W, H) * 0.035));
+    let best = null;
+    for (let c = 1; c <= n; c++) {
+      const r = Math.ceil(n / c), cw = (W - gap * (c - 1)) / c, ch = (H - gap * (r - 1)) / r;
+      const w = Math.min(cw, ch * 1.6, 420), h = Math.min(ch, w / 1.12);
+      if (!best || w * h > best[0]) best = [w * h, w, h];
+    }
+    box.style.setProperty('--gap', gap + 'px');
+    box.style.setProperty('--w', Math.floor(best[1]) + 'px');
+    box.style.setProperty('--h', Math.floor(best[2]) + 'px');
+  }
+
+  // --- підказка: якщо нічого не чіпають, рука показує на картку, де найменше зірок ---
+  let wait = 0;
+  function idle() {
+    clearTimeout(wait);
+    const old = $('hand');
+    if (old) old.remove();
+    wait = setTimeout(function () {
+      if (document.hidden || $('go') || document.querySelector('.over:not([hidden])') || (window.Stats && Stats.isOpen())) { idle(); return; }
+      const g = GAMES.reduce(function (a, b) { return done(b) < done(a) ? b : a; });
+      make('span', '', '👆', $('games').children[GAMES.indexOf(g)]).id = 'hand';
+      say(['Обери гру!']);
+    }, 9000);
+  }
+  window.addEventListener('pointerdown', idle, true);
+
+  // --- прості звуки без записів ---
+  function tone(list, type) {
+    if (!ctx || muted) return;
+    list.forEach(function (f, i) {
+      const o = ctx.createOscillator(), v = ctx.createGain(), t = ctx.currentTime + i * 0.09;
+      o.type = type || 'triangle';
+      o.frequency.value = f;
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(v); v.connect(ctx.destination);
+      o.start(t); o.stop(t + 0.4);
     });
   }
+  const buzz = function () { tone([220, 180], 'sine'); };
+
+  // --- подарунок: нові нагороди після гри ---
+  const PRIZES = 'romchyk-games-awards';
+  let opened = 0, later = 0;
+  function known() { try { const o = JSON.parse(get(PRIZES)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+  function prizes() {
+    const was = known(), now = {}, got = [];
+    GAMES.forEach(function (g) {
+      const won = AWARDS.won(g.id, done(g)), had = was && was[g.id] || 0;
+      now[g.id] = Math.max(had, won.length);
+      if (was) got.push.apply(got, won.slice(had));
+    });
+    set(PRIZES, JSON.stringify(now));
+    if (!was) { if (+$('cupN').textContent) $('cup').classList.add('hop'); return; } // нагороди за давні рівні вже чекають в альбомі
+    if (!got.length) return;
+    const p = $('prize');
+    p.textContent = '';
+    p.hidden = false;
+    opened = 0;
+    openedAt = Date.now();
+    make('div', '', null, p).id = 'rays';
+    make('div', '', '🎁', p).id = 'box';
+    p.got = got.slice(-3);
+    clearTimeout(later);
+    later = setTimeout(prizeTap, 6000); // не натиснув — відкриється само
+  }
+  function prizeTap() {
+    const p = $('prize');
+    clearTimeout(later);
+    if (p.hidden) return;
+    if (opened) { if (Date.now() - opened < 700) return; p.hidden = true; $('cup').classList.remove('hop'); void $('cup').offsetWidth; $('cup').classList.add('hop'); if (pending) location.reload(); idle(); return; }
+    opened = Date.now();
+    $('box').remove();
+    const row = make('div', '', null, p);
+    row.id = 'got';
+    row.style.setProperty('--s', Math.min(46, 84 / p.got.length) + 'vmin');
+    p.got.forEach(function (x, i) { make('span', '', x, row).style.animationDelay = i * 0.25 + 's'; });
+    for (let i = 0; i < 14; i++) {
+      const c = make('i', '', ['⭐', '🎉', '🎈', '✨'][i % 4], p);
+      c.style.left = (i * 37 % 100) + '%';
+      c.style.animationDelay = -(i * 0.31 % 2.6) + 's';
+    }
+    tone([523, 659, 784, 1047]);
+    say(['Подарунок!', 'Молодець, чемпіоне!']);
+    later = setTimeout(prizeTap, 5000);
+  }
+  $('prize').addEventListener('click', function () { if (!early()) { wake(); prizeTap(); } });
+
+  // --- альбом нагород: наліпки за рівні, зібрані літери, слова й числа ---
+  const ABC = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ'.split(''), PAINT = ['#e53935', '#fb8c00', '#43a047', '#1e88e5', '#8e24aa', '#00897b'];
+  function hop(e) { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }
+  // Голос літер і слів важкий, тож вантажиться лише разом з альбомом.
+  function albumVoice() {
+    if ($('albumVoice')) return;
+    const s = document.createElement('script');
+    s.id = 'albumVoice';
+    s.src = 'voice-album.js';
+    s.onload = function () { Object.assign(window.VOICE = window.VOICE || {}, window.VOICE_ALBUM); };
+    s.onerror = function () { s.remove(); };
+    document.body.appendChild(s);
+  }
+  function tiles(title, list, box, cls) { // [напис, фраза, чи вже є]
+    make('h3', '', title, box);
+    const row = make('div', 'tiles', null, box);
+    list.forEach(function (x, i) {
+      const b = make('button', 'tile' + (cls || '') + (x[2] ? '' : ' off'), x[0], row);
+      b.style.setProperty('--c', PAINT[i % PAINT.length]);
+      b.addEventListener('click', function () { hop(b); if ((window.VOICE || {})[x[1]]) say([x[1]]); else tone([659, 880]); });
+    });
+  }
+  function openAlbum() {
+    const box = $('albumIn'), L = window.Stats ? Stats.learned() : {};
+    const got = function (kind, id) { const a = (L[kind] || {})[id]; return !!a && a[0] > 0; };
+    albumVoice();
+    box.textContent = '';
+    make('h2', '', '🏆 Мої нагороди', box);
+    GAMES.forEach(function (g) {
+      const n = done(g), won = AWARDS.won(g.id, n).length, row = make('div', 'shelf', null, box);
+      row.style.setProperty('--c', g.color);
+      const b = make('button', '', null, row);
+      b.setAttribute('aria-label', g.name);
+      picture(g.pic, b);
+      if (n) make('span', 'level', '⭐ ' + n, b);
+      b.addEventListener('click', function () { if (early()) return; wake(); launch({ id: g.id, name: g.name, say: g.say, color: g.color, path: g.path, card: b }); });
+      const shelf = make('div', 'stickers', null, row);
+      AWARDS.list(g.id).forEach(function (x, i) {
+        const s = make('button', 'st' + (i < won ? '' : ' off') + (i === won ? ' next' : ''), null, shelf);
+        make('i', '', x, s);
+        s.setAttribute('aria-label', i < won ? 'Нагорода' : 'Ще попереду');
+        if (i === won) make('small', '', '⭐' + (AWARDS.STEPS[i] - n), s); // стільки зірок лишилось
+        s.addEventListener('click', function () { wake(); hop(s); if (i < won) tone([659, 880]); else buzz(); });
+      });
+    });
+    tiles('🔤 Мої літери', ABC.map(function (c) { return [c, c, got('letter', c)]; }), box);
+    const nums = [];
+    for (let i = 1; i <= 20; i++) nums.push([i, i + '!', got('number', i)]);
+    tiles('🔢 Мої числа', nums, box);
+    const words = Object.keys(L.word || {}).filter(function (w) { return got('word', w); });
+    if (words.length) tiles('📖 Мої слова', words.map(function (w) { return [(AWARDS.WORDS[w] ? AWARDS.WORDS[w] + ' ' : '') + w, w[0] + w.slice(1).toLowerCase() + '!', true]; }), box, ' word');
+    openedAt = Date.now();
+    $('album').hidden = false;
+    $('album').scrollTop = 0;
+  }
+  function closeAlbum() { hush(); $('album').hidden = true; if (pending) location.reload(); idle(); }
+  $('cup').addEventListener('click', function () { wake(); tone([523, 784]); openAlbum(); });
+  $('albumClose').addEventListener('click', function () { if (!early()) closeAlbum(); });
 
   // --- попередні версії: g.old = { path, level } у news.js ---
   // Окремий екран, щоб головне меню лишалося простим: шість нових ігор.
@@ -119,14 +264,15 @@
   }
   $('oldBtn').hidden = !OLD.length;
   $('oldBtn').addEventListener('click', function () { openedAt = Date.now(); renderOld(); $('old').hidden = false; });
-  $('oldClose').addEventListener('click', function () { $('old').hidden = true; if (pending) location.reload(); });
+  $('oldClose').addEventListener('click', function () { $('old').hidden = true; if (pending) location.reload(); idle(); });
 
   // --- новинки ---
   let cur = null, list = [], at = 0, timer = 0, openedAt = 0, pending = false;
   // Другий дотик швидкого подвійного тицяння не повинен натиснути те, що щойно з'явилось під пальцем.
   const early = function () { return Date.now() - openedAt < 500; };
+  // Дитина чекає на гру, тож показуємо щонайбільше три найновіші кадри; решту вважаємо баченою.
   function open(g, items) {
-    cur = g; list = items; at = 0; openedAt = Date.now();
+    cur = g; list = items.slice(0, SHOW); markSeen(items); at = 0; openedAt = Date.now();
     $('news').style.setProperty('--c', g.color);
     $('news').hidden = false;
     show(true);
@@ -141,7 +287,6 @@
     $('dots').innerHTML = list.map(function (_, i) { return i === at ? '<i class="on"></i>' : '<i></i>'; }).join('');
     $('prev').disabled = !at;
     $('next').disabled = at === list.length - 1;
-    markSeen([n]);
     const my = at;
     // Далі само, коли голос договорив; останній кадр чекає на «Грати».
     say((first ? ['Дивись, що нового!'] : []).concat(n.text), function () {
@@ -150,7 +295,7 @@
     }, 2600);
   }
   function step(d) { if (!cur || !list[at + d]) return; at += d; show(false); }
-  function close() { clearTimeout(timer); hush(); cur = null; $('news').hidden = true; if (pending) location.reload(); else render(); }
+  function close() { clearTimeout(timer); hush(); cur = null; $('news').hidden = true; if (pending) location.reload(); else { render(); idle(); } }
 
   const home = function (g) { return g.path || '../' + g.id + '/'; };
   // Без інтернету відкриється лише гра, яку вже колись відкривали: решта картка хитає головою.
@@ -164,6 +309,7 @@
     void el.offsetWidth;
     el.classList.add('shake');
     if (cur) $('caption').textContent = '📶 Потрібен інтернет';
+    else buzz();
   }
   function drive(g) {
     clearTimeout(timer);
@@ -171,7 +317,7 @@
     const go = document.createElement('div');
     go.id = 'go';
     go.style.setProperty('--c', g.color);
-    go.innerHTML = '<span>' + ({ 'romchyk-farm': '🚜', 'romchyk-game': '🚒', 'romchyk-train': '🚂', 'romchyk-crane': '🏗️' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
+    go.innerHTML = '<span>' + ({ 'romchyk-tunnel': '⛏️', 'romchyk-farm': '🚜', 'romchyk-game': '🚒', 'romchyk-train': '🚂', 'romchyk-crane': '🏗️' }[g.id] || '🏎️').replace(/^/, '<b style="display:inline-block;transform:scaleX(-1);font-weight:400">') + '</b></span>';
     document.body.appendChild(go);
     // Даємо договорити назву, але довго не чекаємо.
     const t0 = Date.now();
@@ -195,7 +341,7 @@
   });
   window.addEventListener('pointerdown', wake, true);
   document.addEventListener('keydown', function (e) {
-    if (!cur) { if (e.key === 'Escape') $('old').hidden = true; return; }
+    if (!cur) { if (e.key === 'Escape') { $('old').hidden = true; if (!$('album').hidden) closeAlbum(); if (!$('prize').hidden) prizeTap(); } return; }
     if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { hush(); clearTimeout(timer); } });
@@ -207,16 +353,22 @@
     const go = $('go');
     if (go) go.remove();
     close();
+    prizes();
   });
   sound();
   render();
+  fit();
+  window.addEventListener('resize', fit);
+  prizes();
+  idle();
 
+  if (window.Stats) Stats.onClose = function () { if (pending) location.reload(); };
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     const had = !!navigator.serviceWorker.controller;
     let done = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!had || done || $('go')) return;
-      if (cur || !$('old').hidden) { pending = true; return; } // посеред перегляду не смикаємо, оновимось після закриття
+      if (document.querySelector('.over:not([hidden])') || (window.Stats && Stats.isOpen())) { pending = true; return; } // посеред перегляду не смикаємо, оновимось після закриття
       done = true;
       location.reload();
     });

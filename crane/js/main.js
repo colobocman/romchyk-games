@@ -163,7 +163,7 @@
       doneT = t; finger = null; hang = false;
       if (lv.type === 'load') { learned('math', '= ' + k.need); audio.sfx(lv.scale ? 'gift' : 'honk'); say([PRAISE[(lv.n + s.task) % 8]].concat(lv.scale ? [] : 'Поїхали!'), true); }
       else if (lv.type === 'bridge') { learned('math', '= ' + k.need); audio.sfx('gift'); say([PRAISE[(lv.n + s.task) % 8], 'Бі-бі!']); }
-      else if (lv.type === 'word') { audio.sfx('train'); say((k.row ? [PRAISE[(lv.n + s.task) % 8]] : root.voiceData && !root.voiceData[wordKey(k.word)] ? k.word.split('') : [wordKey(k.word)]).concat('Руш!'), true); } // не начитане слово — по літерах
+      else if (lv.type === 'word') { audio.sfx('train'); if (!k.row && root.stats) root.stats.word(k.word); say((k.row ? [PRAISE[(lv.n + s.task) % 8]] : root.voiceData && !root.voiceData[wordKey(k.word)] ? k.word.split('') : [wordKey(k.word)]).concat('Руш!'), true); } // не начитане слово — по літерах
       else if (lv.type === 'puzzle') { audio.sfx(k.move === 'hop' ? 'gift' : 'honk'); say([wordKey(k.name), PRAISE[lv.n % 8]]); }
       else if (lv.type !== 'smash') { audio.sfx('gift'); say('Ура!'); }
       if (lv.type !== 'smash') spark(0, lv.type === 'tower' ? s.top() : 2, 40, PARTY, 1.5);

@@ -120,7 +120,7 @@ check('числа до десяти озвучено', !wait.some((i) => i < 11)
 check('чужих кешів не чіпає', /indexOf\('rc-'\)/.test(sw));
 check('перша версія окремо: кеш, збереження', sw.includes('v1') && /rc1-/.test(read('v1/sw.js')) && /'rc_progress'/.test(read('v1/js/main.js')) && /'rc2_progress'/.test(main));
 check('бере лише зі свого кешу', !/caches\.match/.test(sw));
-check('меню не зберігає файлів крана', read('../sw.js').includes('crane\\/'));
+check('меню не зберігає файлів крана', read('../sw.js').includes('(crane|tunnel)\\/'));
 check('системного голосу немає', !/speechSynthesis|SpeechSynthesis/.test(main + html + read('js/audio.js')));
 check('без мережі', !/fetch\(|XMLHttpRequest|https?:\/\//.test(main + read('js/stats.js') + read('js/core.js') + read('js/sim.js')));
 done();

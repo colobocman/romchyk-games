@@ -5,7 +5,15 @@ require('../news.js'); require('../voice.js');
 let bad = 0, n = 0;
 const check = (name, ok) => { n++; if (!ok) { bad++; console.log('FAIL:', name); } };
 const sw = read('sw.js'), ids = [];
-check('шість ігор: сітку в index.html розраховано саме на них', window.GAMES.length === 6);
+require('../awards.js');
+const A = window.AWARDS;
+window.GAMES.forEach((g) => check(g.id + ': 12 різних нагород', A.list(g.id).length === A.STEPS.length && new Set(A.list(g.id)).size === 12));
+check('нагороди за рівнями', A.won('romchyk-crane', 0).length === 0 && A.won('romchyk-crane', 3).length === 3 && A.won('romchyk-crane', 4).length === 3 && A.won('romchyk-crane', 99).length === 12);
+['crane/js', 'tunnel/js', '../romchyk-racing/js', '../romchyk-road/js', '../romchyk-train/js', '../romchyk-farm', '../romchyk-game'].forEach((d) => {
+  if (fs.existsSync(at(d + '/stats.js'))) check('stats.js той самий: ' + d, read(d + '/stats.js') === read('stats.js'));
+});
+window.GAMES.forEach((g) => check(g.id + ': є в статистиці', read('stats.js').includes("'" + g.id + "'")));
+check('сусідні ігри повз кеш меню', /crane\|tunnel/.test(read('sw.js')));
 window.GAMES.forEach((g) => {
   check(g.id + ': назву озвучено', window.VOICE[g.say || g.name]);
   [g.pic].concat(g.news.map((x) => x.pic)).forEach((p) => { check('кадр ' + p, fs.existsSync(at('pics/' + p + '.jpg'))); check('у кеші ' + p, sw.includes("'./pics/" + p + ".jpg'")); });
@@ -22,6 +30,6 @@ window.GAMES.filter((g) => g.old).forEach((g) => { // попередня вер�
 check('id новинок унікальні', new Set(ids).size === ids.length);
 [...sw.matchAll(/'\.\/([^']+)'/g)].forEach((m) => check('файл із кешу є: ' + m[1], fs.existsSync(at(m[1]))));
 check('чужих кешів не чіпає', /indexOf\('rm-'\)/.test(sw));
-check('без системного голосу й мережі', !/speechSynthesis|https?:\/\/|fetch\(|XMLHttpRequest/.test(read('app.js') + read('news.js')));
+check('без системного голосу й мережі', !/speechSynthesis|https?:\/\/|fetch\(|XMLHttpRequest/.test(read('app.js') + read('news.js') + read('awards.js') + read('stats.js')));
 console.log(bad ? 'FAILED ' + bad : 'OK: ' + n);
 process.exit(bad ? 1 : 0);
