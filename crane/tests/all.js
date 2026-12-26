@@ -21,7 +21,8 @@ for (let n = 0; n < N; n++) for (let ease = 0; ease < 4; ease++) {
       if (q.need > (lv.type === 'bridge' || k < 6 ? 10 : 30)) no('завелика сума ' + q.need);
       if (k < 2 && q.count > 2) no('три числа зарано');
     }
-    if (lv.type === 'smash') {
+    if (lv.type === 'smash' && q.kind === 'free') { if (q !== lv.tasks[lv.tasks.length - 1]) no('розвага не в кінці'); }
+    else if (lv.type === 'smash') {
       if (new Set(q.cols).size !== q.cols.length || !q.cols.includes(q.num) || q.cols.length < 3 || q.cols.length > 4 || q.cols.some((x) => x < 1)) no('стіни ' + q.cols);
       if (q.kind !== 'next') {
         const t = q.text.replace(/−/g, '-'), parts = t.match(/\d+/g).map(Number);

@@ -126,6 +126,7 @@
     box(-29, -80, 58, 48, 12, '#fff', 'rgba(0,0,0,.15)', 3); art.text(String(num), 0, -54, String(num).length > 1 ? 34 : 40, '#263238');
     c.restore();
   };
+  art.box3 = function (color, face) { box(-20, -20, 40, 40, 6, color, 'rgba(0,0,0,.22)', 3); box(-15, -16, 30, 6, 3, 'rgba(255,255,255,.35)'); if (face) { eyes(0, -1, 5, [0, 0.5]); dot(0, 11, 3.5, '#1d3557'); } };
   art.brick = function (color) { box(-11, -12.5, 22, 25, 3, color, 'rgba(0,0,0,.2)', 2); };
   art.flatcar = function (n, cell, hints, spin) { // платформи для літер
     const w = n * cell;

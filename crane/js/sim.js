@@ -84,6 +84,18 @@
           s.rope = world.createJoint(new P.RopeJoint({ maxLength: s.jib - 3.2, localAnchorA: { x: 0, y: 0 }, localAnchorB: { x: 0, y: 0 } }, pivot, ball.body));
           s.pivot = 0;
         }
+        s.wreck = null;
+        if (t.kind === 'free') { // гора ящиків: бий скільки хочеш, хибного удару немає
+          s.wreck = [];
+          const ball = s.items[0].body;
+          ball.setPosition({ x: 0, y: 3.5 }); ball.setLinearVelocity({ x: 0, y: 0 }); s.rope.setMaxLength(Math.max(1, s.jib - 3.4)); pivot.setPosition({ x: 0, y: s.jib });
+          [5, 4, 3].forEach(function (n, row) { for (let i = 0; i < n; i++) {
+            const q = world.createBody({ type: 'dynamic', position: { x: (i - (n - 1) / 2) * 0.86, y: 0.41 + row * 0.81 }, angularDamping: 0.4 });
+            q.createFixture({ shape: new P.Box(0.4, 0.4), density: 0.35, friction: 0.6, restitution: 0.1 });
+            q.home = { x: q.getPosition().x, y: q.getPosition().y }; q.no = row * 5 + i;
+            s.wreck.push(q); sceneBodies.push(q);
+          } });
+        }
         const n = t.cols.length, gap = n > 3 ? 2.2 : 2.7;
         s.cols = t.cols.map(function (v, i) {
           const x = (i - (n - 1) / 2) * gap, c = { num: v, x: x, t: -0.12 * i, hit: 0, bits: [], broken: false };
@@ -321,10 +333,15 @@
       pivot.setLinearVelocity({ x: clamp((goal - px) * 2, -3.5, 3.5), y: 0 });
       s.pivot = px;
       // Без діла куля висить над стінами, а в руках трос відпускає її донизу.
-      const len = s.jib - (s.held || ball.t < 0.9 ? 1 : 3.2), now = s.rope.getMaxLength();
+      const len = s.jib - (s.held || ball.t < 0.9 ? 1 : s.wreck ? 3.5 : 3.2), now = s.rope.getMaxLength();
       if (Math.abs(len - now) > 0.01) { s.rope.setMaxLength(now + clamp(len - now, -5 * dt, 14 * dt)); ball.body.setAwake(true); }
       s.cols.forEach(function (c) { c.t += dt; if (c.hit > 0) c.hit -= dt; });
       // Кулю притиснули до стіни без розгону: кран сам робить розмах. На одну стіну — раз за один захват.
+      if (s.wreck && s.phase === 'play') {
+        const down = s.wreck.filter(function (q) { const p = q.getPosition(); if (!q.hit && Math.hypot(p.x - q.home.x, p.y - q.home.y) > 0.5) { q.hit = true; emit('knock', { x: p.x, y: p.y }); } return q.hit; }).length;
+        s.knocked = down;
+        if (down >= 9 || s.phaseT > 45) { emit('wrecked'); finishTask(2.2); }
+      }
       const by = s.phase === 'play' && !script && ball.hand && s.cols.filter(function (c) { return !c.broken && c.hit <= 0 && c.t > 0.5 && c !== ball.leant && touching(ball, function (b) { return b === c.body; }); })[0];
       ball.lean = by ? (ball.lean || 0) + dt : 0;
       if (ball.lean > 0.2) { ball.lean = 0; s.carry(ball, by.x); ball.leant = by; }
@@ -354,7 +371,7 @@
           col.bits.push(q); sceneBodies.push(q);
         }
         emit('boom', { col: col });
-        finishTask(s.task < lv.tasks.length - 1 ? 1.7 : 2.6);
+        finishTask(1.7);
       });
     });
 
@@ -492,7 +509,7 @@
       }
       if (lv.type === 'stack') { const it = s.items.filter(function (i) { return i.state === 'swing'; })[0]; return it && !s.auto ? { it: it, x: s.mid } : null; }
       if (lv.type === 'puzzle') { const it = rack.slice().sort(function (a, b) { return a.z - b.z; })[0], c = it && s.spots.filter(function (q) { return !q.it && q.key === it.key; })[0]; return c ? { it: it, x: c.x, y: c.y } : null; }
-      if (lv.type === 'smash') { const c = s.cols.filter(function (q) { return q.num === t.num; })[0]; return { it: s.items[0], x: c.x }; }
+      if (lv.type === 'smash') { if (s.wreck) return { it: s.items[0], x: s.phaseT % 8 < 4 ? -0.9 : 0.9 }; const c = s.cols.filter(function (q) { return q.num === t.num; })[0]; return { it: s.items[0], x: c.x }; }
       if (lv.type === 'word') {
         for (let i = 0; i < s.cells.length; i++) if (!s.cells[i].it) { const it = rack.filter(function (q) { return q.label === s.cells[i].want; })[0]; if (it) return { it: it, x: s.cells[i].x }; }
         return null;

@@ -3,7 +3,7 @@
   'use strict';
   const core = {};
   core.TYPES = ['tower', 'load', 'smash', 'word', 'puzzle', 'bridge', 'sort', 'stack'];
-  core.THEMES = ['day', 'autumn', 'beach', 'night', 'winter', 'candy', 'sunset'];
+  core.THEMES = ['day', 'autumn', 'beach', 'night', 'winter', 'candy', 'sunset', 'space', 'jungle'];
   core.CRANES = [
     { name: 'Жовтий кран', base: 'tower', body: '#f9a825', cab: '#fb8c00' },
     { name: 'Червоний автокран', base: 'truck', body: '#e53935', cab: '#b71c1c' },
@@ -150,6 +150,7 @@
         q.items = [];
         out.push(q);
       }
+      out.push({ kind: 'free', cols: [], items: [], text: '' }); // наостанок — просто трощити
       return out;
     },
     word: function (rng, d, k) {
