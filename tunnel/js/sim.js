@@ -98,6 +98,7 @@
         push(b, -gx / l, -gy / l, Math.min(deep, 0.12), h);
       }
       for (let i = 0; i < m.rocks.length; i++) { const r = m.rocks[i]; if (r.broken) continue; const dx = b.x - r.x, dy = b.y - r.y, d = Math.hypot(dx, dy) || 0.01, o = r.r + b.r - d; if (o > 0) push(b, dx / d, dy / d, Math.min(o, 0.12), h); }
+      if (b.y < -2.5) push(b, 0, 1, -2.5 - b.y, h); // стеля над екраном: крапля не відлітає геть
       if (b.x < b.r) push(b, 1, 0, b.r - b.x, h); else if (b.x > m.w - b.r) push(b, -1, 0, b.x - m.w + b.r, h);
     }
     const bedOf = function (t) { return [t.x - t.w / 2 + 0.02, t.x + t.w / 2 - 0.02, m.road - 0.5]; };
