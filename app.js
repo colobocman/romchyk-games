@@ -154,6 +154,7 @@
     make('div', '', null, p).id = 'rays';
     make('div', '', '🎁', p).id = 'box';
     p.got = got.slice(-3);
+    say(['Торкнись подарунка!']);
     clearTimeout(later);
     later = setTimeout(prizeTap, 6000); // не натиснув — відкриється само
   }
@@ -174,7 +175,7 @@
       c.style.animationDelay = -(i * 0.31 % 2.6) + 's';
     }
     tone([523, 659, 784, 1047]);
-    say(['Подарунок!', 'Молодець, чемпіоне!']);
+    say(['Подарунок!', 'Нова наліпка!', 'Молодець, чемпіоне!']);
     later = setTimeout(prizeTap, 5000);
   }
   $('prize').addEventListener('click', function () { if (!early()) { wake(); prizeTap(); } });
@@ -233,6 +234,7 @@
     openedAt = Date.now();
     $('album').hidden = false;
     $('album').scrollTop = 0;
+    say(['Мої нагороди!']);
   }
   function closeAlbum() { hush(); $('album').hidden = true; if (pending) location.reload(); idle(); }
   $('cup').addEventListener('click', function () { wake(); tone([523, 784]); openAlbum(); });

@@ -4,7 +4,7 @@ import json, os, re
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 new = json.load(open('../romchyk-racing/tools/voice/extra.json', encoding='utf-8'))
 src = open('news.js', encoding='utf-8').read()
-keys = ['Обери гру!', 'Дивись, що нового!', 'Граймо!', 'Подарунок!', 'Молодець, чемпіоне!'] + re.findall(r"(?:name|text|say): '([^']+)'", src)
+keys = ['Обери гру!', 'Дивись, що нового!', 'Граймо!', 'Подарунок!', 'Молодець, чемпіоне!', 'Нова наліпка!', 'Торкнись подарунка!', 'Мої нагороди!'] + re.findall(r"(?:name|text|say): '([^']+)'", src)
 miss = [k for k in keys if k not in new]
 if miss:
     print('ще не начитано:', ' | '.join(miss))
