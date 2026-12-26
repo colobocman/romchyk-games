@@ -37,6 +37,7 @@
   const PETS = [['🐻', '🍯'], ['🐰', '🥕'], ['🐶', '🦴'], ['🐱', '🐟'], ['🐵', '🍌'], ['🐭', '🧀'], ['🦔', '🍎'], ['🐼', '🎋']];
   const HOMES = ['🐱', '🐶', '🐰', '🐻', '🐼', '🦊', '🐸', '🐵'], TOYS = ['🧸', '🚗', '⚽', '🪁', '🎺', '🦖', '🚂', '🪀'], BLOOM = ['🌻', '🌷', '🌳', '🌹', '🌴', '🍄'];
   const SHAPE = { rect: 'Прямокутник!', round: 'Круг!', tri: 'Трикутник!' };
+  const STACK_SAY = { cake: 'Збери торт!', burger: 'Збери бургер!', wind: 'Обережно, вітер!', twin: 'Дві вежі!', boat: 'Вежа на кораблі!' };
   const FIN_SAY = { home: 'Сюрприз!', feed: 'Нагодуй звірят!', gift: 'Подарунок!', grow: 'Полий квіти!', boom: 'Салют на фініші!', pop: 'Оп!' };
   function setState(q) { state = q; stateT = 0; buttons(); }
   function buttons() {
@@ -114,7 +115,7 @@
     else if (lv.type === 'tower') say(s.roof ? 'Збудуй!' : [pick('Постав блок на вежу!', 'Збудуй!'), 'Яка цифра йде далі?']);
     else if (lv.type === 'load' || lv.type === 'bridge') say([lv.scale ? pick('Зрівняй ваги!', 'Порахуй...') : lv.type === 'bridge' ? pick('Збудуй міст!', 'Порахуй...') : pick('Навантаж рівно стільки!', 'Порахуй...'), k.need + '!']);
     else if (lv.type === 'puzzle') say(pick('Склади картинку!', 'Збудуй!'));
-    else if (lv.type === 'stack') say(pick('Торкнись, коли блок над вежею!', 'Торкнись, і блок упаде!', 'Збудуй!'));
+    else if (lv.type === 'stack') say([k.look && k.look !== 'plain' && root.voiceData && root.voiceData[STACK_SAY[k.look]] ? STACK_SAY[k.look] : ''].concat(pick('Торкнись, коли блок над вежею!', 'Торкнись, і блок упаде!', 'Збудуй!')).filter(Boolean));
     else if (k.row) say(pick('Продовж візерунок!', 'Далі йде...'));
     else if (lv.type === 'word') say([wordKey(k.word), 'Склади слово!']);
     else if (lv.type === 'sort') say(k.tens ? 'Знайди цифру...' : k.sums ? pick('Вези туди, де правильна відповідь!', 'Порахуй...') : 'Яка перша літера?');
@@ -422,6 +423,7 @@
   }
   function drawItem(it) {
     if (it.state === 'gone' || it.state === 'wait') return;
+    if (it.kind === 'roof') it.style = Math.floor(lv.n / core.TYPES.length);
     const want = it.state === 'rack' || it.state === 'back' ? rackScale(it) : 1;
     it.sc = it.sc === undefined ? want : it.sc + (want - it.sc) * 0.25;
     const pop = it.state === 'rack' && it.t < 0.3 && !it.seen ? Math.max(0, it.t / 0.3) : (it.seen = true, 1);
@@ -480,7 +482,14 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
   function drawScene() {
     const type = lv.type, k = task();
     if (type === 'tower') { ctx.save(); art.steelBase(k.given); ctx.restore(); }
-    if (type === 'stack') art.box(-95, -50, 190, 50, 5, '#78909c', 'rgba(0,0,0,.22)', 3);
+    if (type === 'stack') {
+      if (k.look === 'boat') { art.boat(t); ctx.save(); ctx.translate(X(s.sway), 0); art.hull(); ctx.restore(); }
+      else if (k.look === 'cake' || k.look === 'burger') { art.box(-30, -40, 60, 40, 4, '#90a4ae'); art.box(-105, -50, 210, 14, 7, '#eceff1', '#90a4ae', 3); }
+      else s.pads.forEach(function (_, i) { const w = s.pads.length > 1 ? 140 : 190, x = s.pads.length > 1 ? (i ? 88 : -88) : 0; art.box(x - w / 2, -50, w, 50, 5, '#78909c', 'rgba(0,0,0,.22)', 3); });
+      if (s.pads.length > 1 && s.phase === 'play') art.pic('⬇️', X(s.mid), Y(s.land + 0.6) + Math.sin(t * 6) * 6, 34); // яка вежа чекає
+      if (k.look === 'wind') { const g = s.gust, x = X(s.gust > 0 ? -3.4 : 3.4), y = Y(s.level + 1.7); ctx.save(); ctx.globalAlpha = Math.min(1, Math.abs(g) * 1.6); ctx.translate(x, y); if (g > 0) ctx.scale(-1, 1); art.pic('🌬️', 0, 0, 66); for (let i = 0; i < 3; i++) { const q = (t * 1.3 + i * 0.33) % 1; art.line([[-44 - q * 120, -14 + i * 16], [-70 - q * 120, -14 + i * 16]], 'rgba(255,255,255,' + (0.9 - q * 0.8) + ')', 5); } ctx.restore(); }
+      if (s.phase !== 'play' && k.crown) art.pic(k.crown, X(s.pads.length > 1 ? 0 : s.mid), Y(s.level + (s.pads.length > 1 ? 1.2 : 0.55)) - Math.abs(Math.sin(t * 5)) * 8, s.pads.length > 1 ? 130 : 58);
+    }
     // Силует вікна має бути видно й на вже поставленій стіні.
     const ghosts = function (late) { if (type === 'puzzle' && s.phase === 'play') s.spots.forEach(function (q) { if (q.it || late !== s.spots.some(function (o) { return o.it && o.z < q.z; })) return; ctx.save(); ctx.translate(X(q.x), Y(q.y)); art.shape(q.shape, q.w * M, q.h * M, null); ctx.restore(); }); };
     ghosts(false);
@@ -503,7 +512,7 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
     }
     if (type === 'bridge' && !fin) { // хто чекає на міст
       const g = k.need * core.UNIT / 2, q = s.phase === 'out' ? Math.max(0, s.phaseT - 0.9) : 0, x = -g - 0.75 + q * q * 2.6;
-      ctx.save(); ctx.translate(X(x), Y(0.5) - Math.abs(Math.sin(t * 9)) * (q ? 3 : 1)); ctx.scale(-1, 1); art.pic(['🚒', '🚜', '🚌', '🚓', '🚑'][(lv.n + s.task) % 5], 0, 0, 62); ctx.restore();
+      ctx.save(); ctx.translate(X(x), Y(0.5) - Math.abs(Math.sin(t * 9)) * (q ? 3 : 1)); ctx.scale(-1, 1); art.pic(['🚒', '🚜', '🚌', '🚓', '🚑', '🚚', '🐘', '🚎', '🐢', '🚐', '🦏', '🛵', '🚗'][(Math.floor(lv.n / core.TYPES.length) * 3 + s.task) % 13], 0, 0, 62); ctx.restore();
     }
     s.items.filter(function (i) { return i.state !== 'rack' && i !== s.held && i.state !== 'back'; }).sort(function (a, b) { return (a.z || 0) - (b.z || 0); }).forEach(drawItem);
     ghosts(true);
@@ -521,7 +530,7 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
     if (fin || state !== 'play' || s.phase !== 'play' || finger) return;
     if (lv.type === 'stack') { // рука натискає саме тоді, коли блок над вежею
       const it = s.items.filter(function (i) { return i.state === 'swing'; })[0];
-      if (it && (s.lost || s.idle > (s.level < 2 ? 0.5 : 7))) { const on = Math.abs(it.x - s.mid) < 0.6; hand(X(s.mid) + 85, Y(s.level + 0.6) + (on ? 0 : 26)); if (on) { ctx.beginPath(); ctx.arc(X(s.mid) + 88, Y(s.level + 0.6) + 2, 24, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); } }
+      if (it && (s.lost || s.idle > (s.level < 2 ? 0.5 : 7))) { const on = Math.abs(it.x - s.mid) < 0.6; hand(X(s.mid) + 85, Y(s.land + 0.6) + (on ? 0 : 26)); if (on) { ctx.beginPath(); ctx.arc(X(s.mid) + 88, Y(s.land + 0.6) + 2, 24, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke(); } }
       return; }
     if (hang) { const a = Math.abs(Math.sin(t * 4)) * 10; hand(0, Y(1.6) + a); return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
@@ -567,6 +576,15 @@ const cell = 22, w = k.floors * cell; // віконця засвічуються
       const x = lotX(q * D + 6.5), k = q === done - 1 && fresh === q * D + D - 1 ? clamp((stateT - 1.2) / 0.7, 0, 1) : 1;
       if (x > -200 * S && x < scr.w + 200 * S && k) { ctx.save(); ctx.translate(x, g - 8 * S); ctx.scale(S * k, S * k); art.pic(core.LANDMARKS[q % core.LANDMARKS.length], 0, -125, 240); ctx.restore(); }
     }
+    core.EXTRAS.slice(0, Math.max(0, done - 1)).forEach(function (q, i) { // нове за кожен добудований район
+      if (q[0] === '🌈') { // значок веселки обрізаний, тому дуга своя
+        ctx.save(); ctx.globalAlpha = night ? 0.25 : 0.55; ctx.lineWidth = 13 * S;
+        ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#29b6f6', '#7e57c2'].forEach(function (col, j) { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(scr.w * 0.6, g, (290 - j * 13) * S, Math.PI, 0); ctx.stroke(); });
+        ctx.restore(); return;
+      }
+      const w = scr.w + 300 * S, x = q[2] ? ((i * 0.41 * w + t * q[2] - scroll * cityK() * 0.4) % w + w) % w - 150 * S : 0;
+      ctx.save(); ctx.translate(x, g - q[1] * S + (q[1] > 200 && q[2] ? Math.sin(t + i) * 8 : 0)); ctx.scale(q[2] && q[1] < 200 || q[0] === '🚁' ? -S : S, S); art.pic(q[0], 0, 0, q[3]); ctx.restore();
+    });
     ctx.fillStyle = night ? '#2f6b45' : '#6fbf50'; ctx.fillRect(0, g - 6 * S, scr.w, scr.h);
     ctx.fillStyle = '#555a64'; ctx.fillRect(0, g + 16 * S, scr.w, 46 * S);
     ctx.fillStyle = '#ffd93b'; for (let x = -((scroll * cityK()) % (50 * S)) - 50 * S; x < scr.w; x += 50 * S) ctx.fillRect(x, g + 37 * S, 26 * S, 4 * S);

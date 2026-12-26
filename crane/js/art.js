@@ -54,7 +54,13 @@
       c.beginPath(); c.arc(0, 9, 9, 0.2, 2.94); c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke();
       return;
     }
+    if (it.look) { stackItem(it, w, h); return; }
     if (it.kind === 'roof') {
+      const top = (it.style || 0) % 5;
+      if (top === 1) { c.beginPath(); c.arc(0, h / 2, h * 0.92, Math.PI, 0); c.fillStyle = '#4db6ac'; c.fill(); c.strokeStyle = '#00796b'; c.lineWidth = 3; c.stroke(); box(-w / 2, h / 2 - 9, w, 9, 3, '#80cbc4', '#00796b', 3); dot(0, h * 0.08, h * 0.2, '#fff3b0'); return; }
+      if (top === 2) { box(-w * 0.42, h * 0.05, w * 0.84, h * 0.45, 3, '#b39ddb', '#7e57c2', 3); [-0.36, -0.12, 0.12, 0.36].forEach(function (q) { box(w * q - 8, -h * 0.18, 16, h * 0.28, 2, '#b39ddb', '#7e57c2', 3); }); line([[0, h * 0.05], [0, -h * 0.5]], '#5d4037', 4); poly([[0, -h * 0.5], [26, -h * 0.36], [0, -h * 0.22]], '#e53935'); return; }
+      if (top === 3) { poly([[-w / 2, h / 2], [-w * 0.2, -h * 0.25], [w * 0.2, -h * 0.25], [w / 2, h / 2]], '#64b5f6', '#1565c0'); art.star(0, -h * 0.28, h * 0.3); c.fillStyle = '#ffd000'; c.fill(); c.strokeStyle = '#ff9500'; c.lineWidth = 3; c.stroke(); return; }
+      if (top === 4) { box(-w * 0.3, -h * 0.2, w * 0.6, h * 0.7, 4, '#fff', '#90a4ae', 3); poly([[-w * 0.36, -h * 0.18], [0, -h * 0.5], [w * 0.36, -h * 0.18]], '#e53935', '#b0413e'); dot(0, h * 0.14, h * 0.24, '#fff3b0'); line([[0, h * 0.14], [0, -h * 0.02]], '#263238', 3); line([[0, h * 0.14], [9, h * 0.2]], '#263238', 3); return; }
       box(w * 0.2, -h * 0.42, 15, h * 0.5, 3, '#8d6e63');
       poly([[-w / 2, h / 2], [0, -h / 2], [w / 2, h / 2]], '#e57373', '#b0413e');
       dot(0, h * 0.14, h * 0.17, '#fff3b0'); return;
@@ -82,6 +88,27 @@
     panel(w, h, it.color, 9);
     if (it.pic) { dot(0, 0, h * 0.4, '#fff'); art.pic(it.pic, 0, 2, h * 0.56); } else label(it.label, h);
   };
+  // Поверхи особливих веж: торт, бургер, звірята.
+  function stackItem(it, w, h) {
+    const k = it.look;
+    if (k === 'zoo') { box(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 16, it.color, shade, 3); dot(0, 0, h * 0.44, '#fff'); art.pic(it.pic, 0, 2, h * 0.72); [-1, 1].forEach(function (q) { dot(q * (w / 2 - 12), h * 0.18, 6, 'rgba(255,255,255,.6)'); }); return; }
+    if (k === 'cake') {
+      box(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 9, it.color, shade, 3);
+      box(-w / 2 + 1, -h / 2 + 1, w - 2, 13, 7, '#fff'); for (let x = -w / 2 + 11, i = 0; x < w / 2 - 6; x += 17, i++) box(x - 6, -h / 2 + 6, 12, 13 + i % 3 * 5, 6, '#fff');
+      label(it.label, h * 0.72); return;
+    }
+    if (k === 'bun' || k === 'top') {
+      if (k === 'top') { c.beginPath(); c.moveTo(-w / 2, h / 2); c.quadraticCurveTo(-w / 2, -h / 2, 0, -h / 2); c.quadraticCurveTo(w / 2, -h / 2, w / 2, h / 2); c.closePath(); c.fillStyle = it.color; c.fill(); c.strokeStyle = shade; c.lineWidth = 3; c.stroke(); [[-38, -4], [-20, -14], [22, -13], [40, -3], [-48, 10], [50, 11]].forEach(function (q) { dot(q[0], q[1], 3.5, '#fff8e1'); }); }
+      else box(-w / 2, -h / 2, w, h, 14, it.color, shade, 3);
+    } else if (k === 'salad') { box(-w / 2 - 5, -h / 2 + 4, w + 10, h - 10, 10, it.color, shade, 3); for (let x = -w / 2; x < w / 2 + 4; x += 15) dot(x, h / 2 - 7, 9, it.color); }
+    else if (k === 'cheese') { box(-w / 2, -h / 2 + 2, w, h - 8, 3, it.color, shade, 3); poly([[-32, h / 2 - 7], [-14, h / 2 + 7], [4, h / 2 - 7]], it.color); }
+    else box(-w / 2 + 3, -h / 2 + 1, w - 6, h - 2, 11, it.color, shade, 3);
+    dot(0, 2, 13, '#fff'); art.text(it.label, 0, 4, 20, '#263238');
+  }
+  art.boat = function (t) { // палуба, на якій росте вежа
+    box(-190, -12, 380, 30, 0, '#29b6f6'); for (let i = 0; i < 6; i++) box(-180 + ((i * 62 + t * 20) % 350), -4 + i % 2 * 8, 26, 3, 1, 'rgba(255,255,255,.6)');
+  };
+  art.hull = function () { poly([[-122, -50], [122, -50], [92, 0], [-92, 0]], '#8d6e63', '#5d4037'); box(-126, -56, 252, 10, 4, '#ffb300', '#e65100', 2); [-50, 0, 50].forEach(function (x) { dot(x, -25, 8, '#b3e5fc'); }); };
   art.steelBase = function (nums) { // підмурок із двома першими числами
     [[1.75, 0, '#78909c'], [1.5, 1, '#90a4ae']].forEach(function (r, i) {
       box(-r[0] * 50, -50 - r[1] * 50, r[0] * 100, 50, 4, r[2], shade, 3);
@@ -182,7 +209,7 @@
       const p = root.core.PICTURES[n >> 3 ? ((n >> 3) * 2 - 1) % root.core.PICTURES.length : 0];
       box(-72, -14, 144, 14, 5, '#b0bec5', '#78909c', 3); c.save(); c.translate(0, -13); c.scale(0.68, 0.68); art.picture(p, t + n); c.restore();
     } else if (type === 'stack') { // хмарочос із різнобарвних поверхів
-      const f = Math.min(10, 6 + (n >> 3));
+      const f = 6 + (n >> 3) % 4;
       for (let i = 0; i < f; i++) { const x = (rng(i) - 0.5) * 16, k = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d'][(i + n) % 6]; box(x - 44, -28 * (i + 1), 88, 27, 4, k, shade, 2); [-26, 0, 26].forEach(function (q, j) { box(x + q - 7, -28 * (i + 1) + 7, 14, 13, 3, on(i * 3 + j)); }); }
       line([[0, -28 * f], [0, -28 * f - 30]], '#78909c', 4); dot(0, -28 * f - 32, 6, Math.sin(t * 4 + n) > 0 ? '#ff5252' : '#ffcdd2');
     } else if (type === 'bridge') {
