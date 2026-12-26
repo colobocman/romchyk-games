@@ -132,21 +132,40 @@
     c.save(); c.translate(x, y);
     dot(0, 0, 46 * q, 'rgba(255,241,118,.3)'); dot(0, 0, 36 * q, 'rgba(255,241,118,.45)');
     c.globalAlpha = 0.85; shadow(str, 0, 0, 44 * q); c.globalAlpha = 1;
-    for (let i = 0; i < 4; i++) { const a = t * 0.9 + i * 1.57; c.save(); c.translate(Math.cos(a) * 46, Math.sin(a) * 46); art.star(0, 0, 9 + 5 * Math.sin(t * 5 + i * 1.6)); c.fillStyle = '#ffd600'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); }
+    c.restore();
+    art.twinkle(x, y, 46, t);
+  };
+  art.twinkle = function (x, y, r, t) { // зірочки кружляють навколо скарбу
+    for (let i = 0; i < 4; i++) { const a = t * 0.9 + i * 1.57; c.save(); c.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); art.star(0, 0, 9 + 5 * Math.sin(t * 5 + i * 1.6)); c.fillStyle = '#ffd600'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.restore(); }
+  };
+  // Голодний гість під отвором: табличка показує, скільки ще ласощів. (0, 0) — дорога.
+  art.guest = function (p, t) {
+    const full = p.got >= p.need, hop = full ? Math.abs(Math.sin(t * 6)) * 14 : Math.sin(t * 3 + p.x) * 2;
+    art.pic(p.pic, 0, -46 - hop, 62 + (full ? 8 : 0));
+    box(-33, -18, 66, 22, 9, '#fff8e1', '#a1622f', 3);
+    for (let i = 0; i < p.need; i++) dot((i - (p.need - 1) / 2) * 19, -7, 6.5, i < p.got ? '#43a047' : '#e0c890');
+  };
+  art.bed = function (p) { // грядка для насінини-велетня
+    c.beginPath(); c.ellipse(0, -8, p.w * 27, 24, 0, Math.PI, 0); c.fillStyle = '#5d3a1f'; c.fill(); c.strokeStyle = '#3b2412'; c.lineWidth = 3; c.stroke();
+  };
+  // Паросток росте з кожною краплею, а политий досхочу стає велетнем до самої трави.
+  art.giant = function (p, y, tall, t, w) {
+    const k = Math.min(1, p.got / p.need), sway = Math.sin(t * 2) * 0.04;
+    const z = p.grown > 0 ? Math.min(tall * 0.95, 330) * (0.35 + 0.65 * p.grown) : 44 + 70 * k, x = p.grown > 0 ? Math.max(z * 0.55, Math.min(w - z * 0.55, p.x * 50)) : p.x * 50; // велетень не вилазить за край
+    c.save(); c.translate(x, y - 26); c.rotate(sway);
+    art.pic(p.grown > 0 ? p.pic : '🌱', 0, -z * 0.46, z);
     c.restore();
   };
-  // Печера з мешканцем: у кожної місії свій. (x, y) — середина підлоги, n — скільки вже знайдено.
+  // Печера фінішу: скриня або обрис того, що складеться. (x, y) — середина підлоги, n — скільки вже знайдено.
   art.den = function (type, find, x, y, n, t, end) {
     const hop = Math.abs(Math.sin(t * (n ? 6 : 3))) * (4 + n * 4), sx = x - 62, bx = x + 60;
     dot(x, y - 46, 86, 'rgba(255,214,102,.16)');
-    if (type === 'collect') art.pic(find[1], sx, y - 40 - hop, 74); // голодний звір чекає
-    else if (type === 'sum') { // скриня із замком
+    if (type === 'sum') { // скриня із замком
       const up = end ? 16 : 0;
       box(sx - 40, y - 46, 80, 42, 6, '#a1622f', '#5d3512', 4); box(sx - 42, y - 70 - up, 84, 28, 12, '#c17a3d', '#5d3512', 4);
       box(sx - 26, y - 46, 8, 42, 1, '#ffca28'); box(sx + 18, y - 46, 8, 42, 1, '#ffca28'); box(sx - 10, y - 52, 20, 22, 5, '#ffca28', '#a97400', 3); dot(sx, y - 42, 3.5, '#5d3512');
     } else { // обрис того, що складеться
-      if (type === 'order' || type === 'garden') { c.beginPath(); c.ellipse(sx, y - 6, 50, 13, 0, 0, 7); c.fillStyle = type === 'order' ? '#c79a5b' : '#6d4427'; c.fill(); }
-      else box(sx - 46, y - 14, 92, 12, 4, type === 'word' ? '#ec407a' : '#90a4ae', shade, 3);
+      c.beginPath(); c.ellipse(sx, y - 6, 50, 13, 0, 0, 7); c.fillStyle = '#c79a5b'; c.fill();
       c.globalAlpha = 0.35 + n * 0.12; shadow(find[1], sx, y - 48 - hop * 0.3, 72); c.globalAlpha = 1;
       art.text('?', sx, y - 46 - hop * 0.3, 40, '#fff', '#5d3512');
     }

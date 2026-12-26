@@ -150,7 +150,7 @@
   // Перша фраза, яку вже начитано; остання — запасна, вона є завжди.
   function pick() { const V = root.voiceData || {}, a = Array.from(arguments); return a.filter(function (k) { return V[k]; })[0] || a[a.length - 1]; }
   const wordKey = function (w) { return w[0] + w.slice(1).toLowerCase() + '!'; };
-  const learned = function (kind, id) { if (helped) helps++; if (root.stats && !helped) root.stats.answer(kind, id, !wrongs); };
+  const learned = function (kind, id) { if (fin) return; if (helped) helps++; if (root.stats && !helped) root.stats.answer(kind, id, !wrongs); };
 
   // --- рівень ---
   function openLevel(n) {
@@ -165,7 +165,7 @@
     setState('play');
   }
   function build(q, seed) {
-    m = core.makeMap(q, core.size(scr.w / scr.h), seed, lv.hard);
+    m = core.makeMap(q, core.size(scr.w / scr.h), seed, fin ? fin.q.hard : lv.hard);
     strokes = []; trouble = 0; told = false;
     s = sim.create(q, m); s.onCarve = carved;
     for (let i = 0; i < 70 && q.type !== 'find'; i++) { s.step(1 / 60); if (s.phase !== 'in') break; if (i < 40) s.trucks.forEach(function (z) { z.dx = -m.w - 3; z.state = 'in'; }); s.phaseT = 0; } // кульки вляглися ще до показу
@@ -173,10 +173,10 @@
     fit(); paintAll();
   }
   function startTask(i) { taskNo = i; build(lv.tasks[i], lv.n * 10 + i); }
-  const task = function () { return lv.tasks[taskNo]; };
+  const task = function () { return fin ? fin.q : lv.tasks[taskNo]; };
   function ask(queue) {
     const q = task();
-    if (fin) say({ word: 'Подарунок!', collect: 'Нагодуй звірят!', sort: 'Збудуй!' }[lv.type] || 'Ого, що там усередині?', queue);
+    if (fin) say({ gift: pick('Закоти подарунки у вантажівку!', 'Подарунок!'), feed: 'Нагодуй звірят!', grow: pick('Полий насінинку!', 'Ого, що там усередині?'), drive: pick('Збери всі деталі!', 'Збудуй!') }[q.type] || (q.stones ? pick('Розбий камінці!', 'Ого, що там усередині?') : 'Ого, що там усередині?'), queue);
     else if (q.type === 'word') say([wordKey(q.word), 'Якої літери бракує?'], queue);
     else if (q.type === 'collect') say([pick('Набери рівно стільки кульок!', 'Навантаж рівно стільки!'), q.need + '!'], queue);
     else if (q.type === 'order') say(q.word ? [wordKey(q.word), 'Склади слово!'] : q.back ? 'Від більшого до меншого!' : 'Від меншого до більшого!', queue);
@@ -194,7 +194,8 @@
       if (t - digSound > 0.09) { digSound = t; audio.sfx(e.type === 'dig' ? 'dig' : 'chug'); spark(e.x, e.y, 3, [theme.soil[0], theme.soil[1], theme.rim], 0.7); }
     } else if (e.type === 'rock') { audio.sfx('clank'); spark(e.rock.x, e.rock.y, 8, GOLD); }
     else if (e.type === 'crack') { audio.sfx('crash'); spark(e.rock.x, e.rock.y, 26, ['#8d99a6', '#cfd8dc', '#5b6772'], 1.3); shake = 0.3; }
-    else if (e.type === 'in') { audio.sfx('tick'); if (q.type === 'collect') { if (e.count <= q.need) { if (e.count === q.need || !audio.isSpeaking()) say(e.count + '!'); floats.push({ x: e.truck.x, y: m.deep - 0.4, text: String(e.count), t: 0 }); } } else if (e.count === 1) { audio.sfx('ding'); say(q.type === 'sum' ? q.answer + '!' : e.truck.label); } }
+    else if (e.type === 'in' && fin) { audio.sfx('gift'); audio.star(e.count); say(e.count + '!'); spark(e.truck.x, m.deep + 0.6, 24, PARTY); }
+    else if (e.type === 'in') { audio.sfx('tick'); if (q.type === 'collect') { if (e.count <= q.need) { if (e.count === q.need || !audio.isSpeaking()) say(e.count + '!'); floats.push({ x: e.truck.x, y: m.deep - 0.4, text: String(e.count), t: 0 }); } } else if (e.count === 1) { audio.sfx('ding'); if (!fin) say(q.type === 'sum' ? q.answer + '!' : e.truck.label); } }
     else if (e.type === 'wrong') { trouble += 0.5; wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say(q.type === 'collect' ? 'Подумай ще!' : ['Ой, спробуй ще!', 'Подумай ще!', 'Майже! Спробуй ще раз!'][lv.misses % 3]); }
     else if (e.type === 'over') { trouble += 0.5; wrongs++; lv.misses++; finger = auto = null; audio.sfx('wrong'); healing = true; say('Забагато!'); }
     else if (e.type === 'again') { ask(true); asked = false; }
@@ -202,12 +203,13 @@
     else if (e.type === 'mend') { healing = true; finger = auto = null; audio.sfx('place'); }
     else if (e.type === 'sorted') { audio.sfx('gift'); const p = m.pockets.filter(function (z) { return z.key === e.truck.label; })[0]; say([cheer(), wordKey(p.word)]); spark(e.truck.x, m.deep + 0.6, 24, PARTY); learned('letter', e.truck.label); }
     else if (e.type === 'shut') { paintStone(); audio.sfx('honk'); }
+    else if (e.type === 'drop' && q.type === 'feed') { audio.sfx('tick'); spark(e.pot.x, m.deep + 0.5, 5, GOLD, 0.7); }
     else if (e.type === 'drop') { if (Math.random() < 0.6) audio.sfx('drip'); spark(e.pot.x, m.deep + 0.7, 2, WATER, 0.6); }
     else if (e.type === 'bloom') { audio.sfx('gift'); say(e.n + '!'); spark(e.pot.x, m.deep + 0.6, 26, PARTY); paintStone(); }
-    else if (e.type === 'mark') { audio.sfx('ding'); say(q.word ? e.gem.label : e.gem.label + '!'); spark(e.gem.x, e.gem.y, 10, GOLD); learned(q.word ? 'letter' : 'number', e.gem.label); wrongs = 0; helped = false; }
+    else if (e.type === 'mark') { audio.sfx('ding'); say(fin ? s.next + '!' : q.word ? e.gem.label : e.gem.label + '!'); spark(e.gem.x, e.gem.y, 10, GOLD); learned(q.word ? 'letter' : 'number', e.gem.label); wrongs = 0; helped = false; }
     else if (e.type === 'gem') { audio.star(Math.min(6, e.n)); spark(e.gem.x, e.gem.y, 18, GOLD); shake = 0.12; }
     else if (e.type === 'notyet') { wrongs++; lv.misses++; audio.sfx('boing'); say(q.word ? 'Подумай ще!' : 'Що далі?'); }
-    else if (e.type === 'pop') { if (Math.random() < 0.4) audio.sfx('pop'); spark(e.ball.x, e.ball.y, 4, q.needs ? WATER : PARTY, 0.7); }
+    else if (e.type === 'pop') { if (Math.random() < 0.4) audio.sfx('pop'); spark(e.ball.x, e.ball.y, 4, q.needs && !q.show ? WATER : PARTY, 0.7); }
     else if (e.type === 'good') {
       finger = auto = null;
       audio.sfx('gift'); shake = 0.15;
@@ -221,16 +223,17 @@
       s.trucks.forEach(function (z) { if (z.count) spark(z.x, m.deep + 0.6, 30, PARTY, 1.3); });
     } else if (e.type === 'leave') { audio.sfx(s.trucks.length ? 'honk' : 'ding'); if (s.trucks.length) say('Поїхали!', true); }
     else if (e.type === 'find') { audio.sfx('gift'); audio.star(e.n); say(e.n + '!'); spark(e.find.x, e.find.y, 24, GOLD, 1.2); if (e.n === s.finds.length) { fin.end = 0.001; finger = auto = null; } }
-    else if (e.type === 'done' && !fin) { if (taskNo < lv.tasks.length - 1) startTask(taskNo + 1); else startFinale(); }
+    else if (e.type === 'done') { if (fin) win(); else if (taskNo < lv.tasks.length - 1) startTask(taskNo + 1); else startFinale(); }
   }
-  // Завдання на фініші: під землею заховано три знахідки, з них складається скарб для музею.
+  // Завдання на фініші: у кожної місії своє (core.finale), а нагорода — скарб для музею.
   function startFinale() {
-    build({ type: 'find' }, lv.n * 10 + 7);
+    fin = { end: 0, q: core.finale(lv) };
+    build(fin.q, lv.n * 10 + 7);
+    buttons();
+    if (fin.q.type !== 'find') return;
     // Дві знахідки обабіч печери, одна над нею.
     const rng = core.rngOf(lv.n + 77), y0 = m.sky + 1.2, side = (m.w / 2 - 2.2) / 2, spots = [0, 1, 2].map(function (i) { return { x: i === 1 ? m.w / 2 + (rng() - 0.5) * 2 : i ? m.w - Math.max(1.1, side * (0.7 + rng() * 0.6)) : Math.max(1.1, side * (0.7 + rng() * 0.6)), y: y0 + rng() * ((i === 1 ? m.deep - 3.5 : m.deep - 1.3) - y0) }; });
-    fin = { end: 0 };
     s.startFind(spots);
-    buttons();
     ask();
   }
   function win() {
@@ -267,6 +270,7 @@
     if (trouble >= 1.5 && s.phase === 'play') { spark(p[0], p[1], 6, GOLD); return; } // хід уже копається сам
     auto = null;
     if (p[1] < m.sky - 0.2) { ask(); return; } // дотик по дошці — питання ще раз
+    m.rocks.forEach(function (r) { r.touch = false; }); // кожен дотик — новий удар
     finger = { id: e.pointerId, x: p[0], y: p[1] };
     s.dig(p[0], p[1], p[0], p[1]);
   }
@@ -300,7 +304,7 @@
     for (let i = 0; i < evs.length; i++) { onEvent(evs[i]); if (!s) return; }
     if (healing && s.phase === 'play') { healing = false; strokes = []; paintSoil(); paintStone(); }
     if (state === 'win') { if (stateT < 4 && Math.floor(stateT * 3) !== Math.floor((stateT - dt) * 3)) spark(m.w * (0.2 + Math.random() * 0.6), m.h * (0.2 + Math.random() * 0.3), 18, PARTY, 1.3); return; }
-    if (fin && fin.end) { if ((fin.end += dt) > 1.5) win(); return; }
+    if (fin && fin.end && state === 'play') { if ((fin.end += dt) > 1.5) win(); return; }
     if (state !== 'play' || finger || s.phase !== 'play' && s.phase !== 'find') return;
     if (audio.isSpeaking() && !auto && !trouble) s.idle = Math.min(s.idle, 0.5); // думати починаємо, коли завдання дослухано
     if (auto) { // земля копається сама там, де щойно вела рука
@@ -316,7 +320,7 @@
   // --- малювання ---
   function drawBoard() {
     const q = task();
-    if (fin || state === 'win') return;
+    if (state === 'win' || q.type === 'find') return;
     const y = (m.sky / 2 + 0.02) * M - (m.tall ? 8 : 4), h = m.tall ? 78 : 66, left = L() + 14, room = Math.min(W() - 24 - 128 / view.u * M, 420), ok = s.phase === 'full' || s.phase === 'out';
     const cells = function (list, pic) { // клітинки: порожня чекає, наступна блимає
       const n = list.length, a = Math.min(50, (room - (pic ? 84 : 26)) / n), w = n * a + (pic ? 84 : 26), x = left + w / 2;
@@ -333,7 +337,8 @@
       art.board(x, y, w, h); if (pic) art.pic(pic, left + 42, y + 2, 40);
       art.text(str, x + (pic ? 25 : 0), y + 3, size, color);
     };
-    if (q.type === 'word') cells(q.word.split('').map(function (l, i) { return { s: l, on: i !== q.at || ok, now: i === q.at, hot: i === q.at }; }), q.pic);
+    if (fin) { if (q.type !== 'grow') { const n = q.type === 'gift' ? s.trucks[0].count : q.type === 'feed' ? s.pots.filter(function (p) { return p.got >= p.need; }).length : m.gems.filter(function (g) { return g.got; }).length; plain(Math.min(n, 3) + ' з 3', '#1d3557', q.type === 'feed' ? lv.find[1] : q.show); } else plain(Math.floor(s.pots[0].got / 2) + ' з ' + s.pots[0].need / 2, '#1d3557', '💧'); }
+    else if (q.type === 'word') cells(q.word.split('').map(function (l, i) { return { s: l, on: i !== q.at || ok, now: i === q.at, hot: i === q.at }; }), q.pic);
     else if (q.type === 'order') cells(q.items.map(function (l, i) { return { s: l, on: i < s.next, now: i === s.next, hot: true }; }), q.pic);
     else if (q.type === 'sum') plain(ok ? q.full : q.kind === 'gap' || q.next ? q.text : q.text + ' = ?', ok ? '#2e9b3c' : '#1d3557');
     else if (q.type === 'collect') {
@@ -347,6 +352,7 @@
     s.balls.forEach(function (b) {
       if (b.mode === 'pop' || b.mode === 'rain' || !test(b)) return;
       const dx = b.truck >= 0 ? s.trucks[b.truck].dx : 0, x = (b.x + dx) * M, y = b.y * M, r = b.r * M;
+      if (q.show) { ctx.save(); ctx.translate(x, y); ctx.rotate(b.a); art.pic(q.show, 0, 0, r * 2.05); ctx.restore(); return; }
       if (q.needs) { art.dot(x, y, r * 1.45, 'rgba(79,195,247,.5)'); art.dot(x, y, r, '#29b6f6'); art.dot(x - 2.5, y - 3, r * 0.3, 'rgba(255,255,255,.85)'); return; }
       const p = m.pockets[b.pocket];
       art.ball(x, y, r + 0.5, p.pic ? core.COLORS[b.pocket] : q.type === 'collect' ? core.COLORS[(b.pocket + lv.n) % 6] : core.COLORS[b.id % 6], p.pic, b.a);
@@ -357,7 +363,7 @@
     const q = task(), look = [0, -0.9];
     ctx.save(); ctx.translate((z.x + z.dx) * M + (z.no ? Math.sin(t * 38) * 5 : 0), m.road * M);
     if (!front) art.truckBack(carOf(z.i), z.w);
-    else art.truckFront(carOf(z.i), z.w, z.label, { spin: z.dx * 2.6, look: z.no ? [Math.sin(t * 30), 0] : look, part: q.type === 'collect' ? z.count / q.need : q.type === 'sort' ? z.count / 5 : z.count / sim.NEED, sad: z.no > 0, happy: z.count > 0, t: t });
+    else art.truckFront(carOf(z.i), z.w, z.label, { spin: z.dx * 2.6, look: z.no ? [Math.sin(t * 30), 0] : look, part: q.type === 'collect' ? z.count / q.need : q.type === 'sort' ? z.count / 5 : z.count / (q.goal || sim.NEED), sad: z.no > 0, happy: z.count > 0, t: t });
     ctx.restore();
   }
   // Головна машина рівня попереду, решта — із гаража: щоб було видно, що їх кілька різних.
@@ -368,7 +374,7 @@
     for (let x = 0; x <= w; x += 9) ctx.lineTo(l + x, y - 7 + (Math.round(x / 9) % 2 ? -6 : 3));
     for (let x = w; x >= 0; x -= 14) ctx.lineTo(l + x, y + 9 + Math.sin(x * 0.09) * 4);
     ctx.fill();
-    for (let x = l + 40 + seed() * 60, i = Math.floor(seed() * 4); x < l + w - 20; x += 120 + seed() * 150, i += 1 + Math.floor(seed() * 2)) { const z = 26 + seed() * seed() * 44; if (x > boardEnd + 20 && !(fin && Math.abs(x - m.w * 0.84 * M) < 80)) art.pic(theme.decor[i % 4], x, y - z * 0.45 - 2, z); }
+    for (let x = l + 40 + seed() * 60, i = Math.floor(seed() * 4); x < l + w - 20; x += 120 + seed() * 150, i += 1 + Math.floor(seed() * 2)) { const z = 26 + seed() * seed() * 44; if (x > boardEnd + 20 && !(fin && !s.drill && Math.abs(x - m.w * 0.84 * M) < 80)) art.pic(theme.decor[i % 4], x, y - z * 0.45 - 2, z); }
   }
   let boardEnd = 0;
   function hand(x, y) { ctx.font = '62px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#000'; ctx.fillText('👆', x - 24, y); }
@@ -376,7 +382,7 @@
   function hint() {
     if (state !== 'play' || finger || auto || s.phase !== 'play' && s.phase !== 'find') { hintPath = null; return; }
     // Перші рівні вчать руку, далі рука чекає: відповідь спершу шукає дитина.
-    const first = taskNo === 0 && (lv.n < 6 && !s.moved || lv.n === 0) || s.phase === 'find' && lv.n < 2 || lv.n < 6 && s.misses === 0 && s.moved && s.idle > 5 && (lv.type === 'garden' || lv.type === 'collect');
+    const first = taskNo === 0 && (lv.n < 6 && !s.moved || lv.n === 0) || fin && lv.n < 12 && !s.moved || lv.n < 6 && s.misses === 0 && s.moved && s.idle > 5 && (lv.type === 'garden' || lv.type === 'collect');
     if (s.idle < (trouble >= 1 && s.phase === 'play' ? 0.6 : first ? 1.2 : 11)) { hintPath = null; return; }
     if (!hintPath || t - hintAt > 4) { hintPath = s.answer(); hintAt = t; }
     if (!hintPath) return;
@@ -401,7 +407,7 @@
     });
   }
   function drawScene() {
-    const q = fin ? { type: 'find' } : task(), W0 = canvas.width, H0 = canvas.height, l = L(), w = W();
+    const q = task(), W0 = canvas.width, H0 = canvas.height, l = L(), w = W();
     const sheetOn = function (c, a) { ctx.save(); ctx.setTransform(1, 0, 0, 1, jx, jy); if (a !== undefined) ctx.globalAlpha = a; ctx.drawImage(c, 0, 0, W0, H0); ctx.restore(); };
     const jx = shake ? (Math.random() - 0.5) * shake * 22 : 0, jy = shake ? (Math.random() - 0.5) * shake * 22 : 0;
     // гараж: тепле світло й дорога
@@ -411,7 +417,7 @@
     s.trucks.forEach(function (z) { drawTruck(z, false); });
     drawBalls(function (b) { return b.truck >= 0; });
     s.trucks.forEach(function (z) { drawTruck(z, true); });
-    const pots = function (grown) { if (s.pots) s.pots.forEach(function (p) { if (!p.grown === grown) return; ctx.save(); ctx.translate(p.x * M, m.road * M); art.pot(p, p.grown * (1 + 0.1 * Math.sin(p.grown * 3.14)), t); ctx.restore(); }); };
+    const pots = function (grown) { if (s.pots) s.pots.forEach(function (p) { if (!p.grown === grown) return; ctx.save(); ctx.translate(p.x * M, m.road * M); if (q.type === 'feed') art.guest(p, t); else if (q.type === 'grow') art.bed(p); else art.pot(p, p.grown * (1 + 0.1 * Math.sin(p.grown * 3.14)), t); ctx.restore(); }); };
     pots(false);
     if (s.finds) { ctx.save(); ctx.translate(m.w / 2 * M + Math.min(0, s.t * 9 - 9) * M, m.road * M); art.truckBack(lv.car, 2.1); art.truckFront(lv.car, 2.1, '', { spin: s.t < 1 ? s.t * 20 : 0, look: [Math.sin(t), -0.9], part: 0, happy: s.found > 0, t: t }); ctx.restore(); drawFinds(false); }
     sheetOn(rimC); sheetOn(soil);
@@ -419,17 +425,21 @@
     sheetOn(stone);
     pots(true); // квітка розцвітає поверх зачиненого отвору
     m.rocks.forEach(function (r) { if (!r.broken) art.rock(r, t); });
+    if (q.type === 'drive') m.gems.forEach(function (g, i) { if (!g.got) art.buried(q.show, g.x * M, g.y * M, t + i * 0.7); });
     if (q.type === 'order') m.gems.forEach(function (g, i) { if (!g.got) art.gem(g, core.COLORS[(i + lv.n) % 6], t, false); });
-    if (fin && state !== 'win') { const c = m.pockets[0], n = s.finds.filter(function (z) { return z.got; }).length; art.den(lv.type, lv.find, c.x * M, (c.y + c.h / 2) * M, n, t, fin.end); art.mole(m.w * 0.84 * M, m.sky * M, t, n); }
+    if (q.stones) s.finds.forEach(function (z, i) { if (!z.got) art.twinkle(z.x * M, z.y * M, 58, t + i); });
+    if (fin && !s.drill) art.mole(m.w * 0.84 * M, m.sky * M, t, s.found || 0);
+    if (s.finds && state !== 'win') { const c = m.pockets[0], n = s.finds.filter(function (z) { return z.got; }).length; art.den(lv.type, lv.find, c.x * M, (c.y + c.h / 2) * M, n, t, fin.end); }
     drawBalls(function (b) { return b.truck < 0; });
     drawLand();
+    if (q.type === 'grow') art.giant(s.pots[0], m.road * M, (m.road - m.sky) * M, t, m.w * M);
     m.pockets.forEach(function (p) { const y = p.y - p.h / 2 - 0.28; if (p.pic) art.plate(p.x * M, y * M, '', p.pic); else if (p.label) art.plate(p.x * M, y * M, p.label); });
-    if (!fin) drawBoard();
+    drawBoard();
     if (s.drill) {
       if (s.drill.path.length > 1) { ctx.setLineDash([3, 14]); art.line([[s.drill.x * M, s.drill.y * M]].concat(s.drill.path.map(function (p) { return [p[0] * M, p[1] * M]; })), 'rgba(255,255,255,.55)', 5); ctx.setLineDash([]); }
       art.drill(lv.car, s.drill.x * M, s.drill.y * M, s.drill.a, s.drill.spin, t, s.drill.busy);
     }
-    if (s.finds) { s.finds.forEach(function (z, i) { if (z.got || state === 'win') return; if (s.soilAt(z.x, z.y) < 0) return; art.buried(lv.find[0], z.x * M, z.y * M, t + i * 0.7); }); }
+    if (s.finds) { s.finds.forEach(function (z, i) { if (z.got || state === 'win') return; if (z.rock || s.soilAt(z.x, z.y) < 0) return; art.buried(lv.find[0], z.x * M, z.y * M, t + i * 0.7); }); }
     bits.forEach(function (b) { ctx.globalAlpha = Math.min(1, b.life * 2.5); art.dot(b.x * M, b.y * M, b.r, b.c); }); ctx.globalAlpha = 1;
     floats.forEach(function (f) { ctx.globalAlpha = 1 - f.t * f.t; art.text(f.text, f.x * M, (f.y - f.t * 1.2) * M, 56, '#fff', '#1d6fb8'); }); ctx.globalAlpha = 1;
     if (s.finds && state !== 'win') drawFinds(true);
@@ -488,7 +498,7 @@
     ctx.drawImage(back, 0, 0, canvas.width, canvas.height);
     if (state !== 'museum' && s) {
       put(ctx);
-      if (!fin) { const q = task(), n = q.word && q.type !== 'sort' ? q.word.length : 0; boardEnd = L() + (n ? n * 50 + 110 : 330); } else boardEnd = -1e9;
+      if (!s.finds) { const q = task(), n = q.word && q.type !== 'sort' ? q.word.length : 0; boardEnd = L() + (n ? n * 50 + 110 : 330); } else boardEnd = -1e9;
       drawScene();
     }
     ctx.setTransform(scr.dpr, 0, 0, scr.dpr, 0, 0);
