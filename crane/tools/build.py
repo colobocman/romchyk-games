@@ -10,9 +10,10 @@ new = json.load(open(RACING + 'tools/voice/extra.json', encoding='utf-8'))
 core = open('js/core.js', encoding='utf-8').read()
 main = open('js/main.js', encoding='utf-8').read()
 letters = re.search(r"core\.LETTERS = '([^']+)'", core).group(1)
-words = list(dict.fromkeys(re.findall(r"\['([А-ЯІЇЄҐ]+)', '", core)))
-keys = sorted(set(letters) | set(''.join(words))) + [f'{i}!' for i in range(1, 61)] + [f'{i}?' for i in range(1, 10)] + [f'{i} плюс' for i in range(1, 11)]
-keys += [f'{i} мінус' for i in range(2, 21)] + ['Скільки буде']
+every = list(dict.fromkeys(re.findall(r"\['([А-ЯІЇЄҐ]{2,})', '", core)))
+words = [w for w in every if len(w) < 5]  # довше — читаємо по літерах
+keys = sorted(set(letters) | set(''.join(every))) + [f'{i}!' for i in range(1, 61)] + [f'{i}?' for i in range(1, 11)] + [f'{i} плюс' for i in range(1, 11)]
+keys += [f'{i} мінус' for i in range(2, 11)] + ['Скільки буде']
 keys += [w[0] + w[1:].lower() + '!' for w in words]
 keys += re.findall(r"'([А-ЯІЇЄҐ][^']*(?:!|\?|\.\.\.))'", main)
 out, miss = {}, []

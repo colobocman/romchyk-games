@@ -15,19 +15,25 @@
     { name: 'Рожевий кран на рейках', base: 'rail', body: '#ec407a', cab: '#ad1457' }
   ];
   core.COLORS = ['#e53935', '#1e88e5', '#43a047', '#fbc02d', '#8e24aa', '#fb8c00', '#00acc1'];
+  // Слова на 3–4 букви, відомі дитині; по два на рівень, від найрідніших. РОМЧИК довший, зате без зайвих літер і з підказками.
   core.WORDS = [
-    ['СОВА', '🦉'], ['МАМА', '👩'], ['СЛОН', '🐘'], ['ТАТО', '👨'], ['ВОДА', '💧'], ['ВОВК', '🐺'],
-    ['ЛІТАК', '✈️'], ['КАВУН', '🍉'], ['ЛИМОН', '🍋'], ['АКУЛА', '🦈'],
-    ['РАКЕТА', '🚀'], ['КОРОВА', '🐄'], ['ДЕРЕВО', '🌳']
+    ['ТАТО', '👨'], ['МАМА', '👩'], ['БАБА', '👵'], ['РОМЧИК', '👦'], ['КІТ', '🐱'], ['ДІМ', '🏠'], ['СОВА', '🦉'], ['ЛЕВ', '🦁'],
+    ['РИБА', '🐟'], ['СИР', '🧀'], ['ВОДА', '💧'], ['ПЕС', '🐶'], ['ЖАБА', '🐸'], ['НІС', '👃'], ['СЛОН', '🐘'], ['ЛИС', '🦊'],
+    ['КОЗА', '🐐'], ['ЗУБ', '🦷'], ['ВОВК', '🐺'], ['МЕД', '🍯'], ['ГРИБ', '🍄'], ['КИТ', '🐳'], ['РУКА', '✋'], ['РАК', '🦀'],
+    ['ТОРТ', '🎂'], ['СІК', '🧃'], ['МИША', '🐭'], ['ОКО', '👁️'], ['ЇЖАК', '🦔'], ['ХЛІБ', '🍞']
   ];
-  // Ящики в порту: перша літера → речі, назви яких уже начитано.
+  // Ящики в порту: перша літера → короткі знайомі слова. Спершу ті, що вже начитані.
   core.PORT = {
-    'К': [['КІТ', '🐱'], ['КИТ', '🐳'], ['КАВУН', '🍉'], ['КОРОВА', '🐄']],
-    'Л': [['ЛЕВ', '🦁'], ['ЛИС', '🦊'], ['ЛІТАК', '✈️'], ['ЛИМОН', '🍋']],
+    'К': [['КІТ', '🐱'], ['КИТ', '🐳'], ['КОЗА', '🐐']],
+    'Л': [['ЛЕВ', '🦁'], ['ЛИС', '🦊']],
     'С': [['СИР', '🧀'], ['СОВА', '🦉'], ['СЛОН', '🐘']],
-    'Д': [['ДІМ', '🏠'], ['ДЕРЕВО', '🌳']],
-    'В': [['ВОДА', '💧'], ['ВОВК', '🐺']]
+    'В': [['ВОДА', '💧'], ['ВОВК', '🐺']],
+    'М': [['МАМА', '👩'], ['МИША', '🐭'], ['МЕД', '🍯']],
+    'Т': [['ТАТО', '👨'], ['ТОРТ', '🎂']],
+    'Р': [['РИБА', '🐟'], ['РАК', '🦀']]
   };
+  core.HEAVY = ['🐘', '🐻', '🦁', '🐮', '🐷', '🦛'];
+  core.GIFTS = ['🌳', '🌷', '⛲', '🐶', '🐱', '🎈', '🚗', '🍦', '⚽', '🌈', '🦋', '🐰', '🎠', '🦖', '🚀', '🪁'];
   core.LETTERS = 'ОАМТНРСІКЛПЕВИДУ'.split('');
   core.UNIT = 0.66; // метрів в одній поділці балки
 
@@ -53,25 +59,55 @@
     return best;
   };
 
-  // Ряди для вежі: крок і звідки починати. Далі, ніж 50, не йдемо.
-  const ROWS = [[1, 11, 40], [2, 2, 24], [10, 10, 10], [5, 5, 20], [-1, 15, 50], [3, 3, 12], [-2, 20, 40], [4, 4, 12], [-5, 40, 50], [1, 25, 43]];
+  // Ряди для вежі: крок і звідки починати. Росте потроху; за двадцять заходимо зрідка.
+  const ROWS = [[1, 3, 4], [1, 6, 8], [-1, 9, 10], [2, 2, 2], [1, 9, 12], [-1, 13, 16], [10, 10, 10], [2, 1, 4], [1, 14, 18], [5, 5, 5], [-2, 14, 16], [1, 24, 32], [-1, 18, 22], [3, 3, 3]];
+  const rowAt = function (d) { return ROWS[d < ROWS.length ? d : 3 + (d - 3) % (ROWS.length - 3)]; };
 
+  // Доданки: count чисел від 1 до top із сумою need, не всі однакові.
+  function split(rng, need, count, top) {
+    let p;
+    do { p = []; let left = need; for (let i = 0; i < count - 1; i++) { const x = int(rng, 1, Math.max(1, Math.min(top, left - (count - 1 - i)))); p.push(x); left -= x; } p.push(left); }
+    while (p.some(function (x) { return x > top || x < 1; }) || new Set(p).size < 2);
+    return p;
+  }
+  // Доданки й зайві числа. Якщо треба три, двома не обійтись.
+  function pieces(rng, need, count, top, total) {
+    let all;
+    do {
+      all = split(rng, need, count, top);
+      while (all.length < total) { const x = int(rng, 1, top); if (x !== need && all.filter(function (y) { return y === x; }).length < 2) all.push(x); }
+    } while (core.subset(all, need).length !== count);
+    return all;
+  }
+  // Приклади до десяти: спершу два числа, потім три.
+  function sumTask(rng, kind, d) {
+    const top = d < 1 ? 6 : d < 2 ? 8 : 10, q = { kind: kind };
+    if (kind === 'plus') { q.num = int(rng, d < 1 ? 3 : 5, top); q.a = int(rng, 1, q.num - 1); q.b = q.num - q.a; q.text = q.a + ' + ' + q.b; q.say = [q.a + ' плюс', q.b + '?']; }
+    else if (kind === 'minus') { q.a = int(rng, 4, top); q.b = int(rng, 1, Math.min(q.a - 1, d < 3 ? 3 : 6)); q.num = q.a - q.b; q.text = q.a + ' − ' + q.b; q.say = [q.a + ' мінус', q.b + '?']; }
+    else if (kind === 'gap') { const sum = int(rng, 5, top); q.num = int(rng, 1, sum - 1); q.a = sum - q.num; q.text = q.a + ' + ? = ' + sum; }
+    else if (kind === 'plus3') { q.num = int(rng, 5, top); const p = split(rng, q.num, 3, 6); q.text = p.join(' + '); q.say = [p[0] + ' плюс', p[1] + ' плюс', p[2] + '?']; }
+    else if (kind === 'mix3') { const a = int(rng, 2, 6), b = int(rng, 1, 9 - a); q.num = int(rng, 1, a + b - 1); const c = a + b - q.num; q.text = a + ' + ' + b + ' − ' + c; if (b > 1) q.say = [a + ' плюс', b + ' мінус', c + '?']; }
+    else { const r = [[1, 3, 7], [2, 2, 2], [-1, 7, 10], [1, 8, 12], [10, 10, 10], [2, 1, 3], [5, 5, 5]][d % 7], f = int(rng, r[1], r[2]); q.num = f + r[0] * 3; q.text = [f, f + r[0], f + r[0] * 2, '?'].join(', '); }
+    return q;
+  }
+  // Візерунок на вагонах: перші чотири вже стоять, треба продовжити.
+  function pattern(rng, d) {
+    const form = [[0, 1], [0, 1], [0, 0, 1], [0, 1, 2], [0, 1, 1], [0, 1, 2]][d < 6 ? d : 2 + d % 4], set = shuffled(shuffled([['🍎', '🍌', '🍇', '🍐'], ['🚗', '🚌', '🚒', '🚜'], ['🐶', '🐱', '🐸', '🐷'], ['⭐', '🌙', '❤️', '🍀']], rng)[0], rng);
+    const row = Array.from({ length: 6 }, function (_, i) { return set[form[i % form.length]]; }), want = row.slice(4), extra = set.filter(function (p) { return row.indexOf(p) >= 0 && want.indexOf(p) < 0; }).concat(set.filter(function (p) { return row.indexOf(p) < 0; })).slice(0, 2);
+    return { row: row, given: 4, items: want.concat(extra).map(function (p) { return { label: p, pic: p, w: 1.04, h: 1.04 }; }) };
+  }
+  const SMASH = [['plus'], ['plus', 'minus'], ['plus', 'minus', 'gap', 'next'], ['minus', 'plus', 'plus3', 'gap'], ['plus3', 'minus', 'next', 'plus3'], ['gap', 'plus3', 'mix3', 'minus'], ['plus3', 'mix3', 'next', 'gap']];
+
+  // d — складність, k — котрий раз ця місія (від нього залежить, які саме слова й ваги чи вантажівка).
   const MAKE = {
     tower: function (rng, d) {
-      const row = ROWS[d % ROWS.length], step = row[0], floors = Math.min(6, 4 + Math.floor(d / 3));
-      let seq;
-      do {
-        let from = int(rng, row[1], row[2]);
-        if (step === 5 || step === -5) from = Math.round(from / 5) * 5;
-        if (step === 2 || step === 4) from = Math.round(from / 2) * 2;
-        seq = Array.from({ length: floors + 2 }, function (_, i) { return from + i * step; });
-        if (step === 10) seq = seq.slice(0, 6);
-      } while (Math.max.apply(null, seq) > 60 || Math.min.apply(null, seq) < 0);
-      const given = seq.slice(0, 2), want = seq.slice(2, 2 + floors), extra = [];
+      const row = rowAt(d), step = row[0], floors = Math.min(5, 4 + Math.floor(d / 4)), from = int(rng, row[1], row[2]);
+      const seq = Array.from({ length: Math.min(floors, step === 10 || step === 5 ? 4 : 5) + 2 }, function (_, i) { return from + i * step; }).filter(function (x) { return x > 0; });
+      const given = seq.slice(0, 2), want = seq.slice(2), extra = [], max = Math.max.apply(null, seq);
       // Зайві числа — схожі, але не з ряду.
-      while (want.length + extra.length < 6) {
-        const x = want[int(rng, 0, want.length - 1)] + (Math.abs(step) === 1 ? int(rng, 3, 9) : int(rng, 1, 2) * (rng() < 0.5 ? -1 : 1));
-        if (x > 0 && x <= 60 && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
+      for (let i = 0; want.length + extra.length < Math.min(6, want.length + (d ? 2 : 1)); i++) {
+        const x = want[int(rng, 0, want.length - 1)] + int(rng, 1, i > 20 ? 9 : 4) * (rng() < 0.5 ? -1 : 1);
+        if (x > 0 && x <= Math.max(10, max + 3) && seq.indexOf(x) < 0 && extra.indexOf(x) < 0) extra.push(x);
       }
       const wide = [2.7, 2.3, 2.5, 2.0, 2.2, 1.9];
       return [{
@@ -80,75 +116,74 @@
           .concat(extra.map(function (x) { return { label: String(x), num: x, w: 2.1, h: 1 }; }))
       }];
     },
-    load: function (rng, d) {
-      const out = [], tens = d % 3 === 2;
-      for (let k = 0; k < (d ? 3 : 2); k++) {
-        const pool = tens ? [5, 10, 10, 15, 20] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], lo = tens ? 25 : Math.min(20, 8 + d * 2 + k * 2), hi = tens ? 50 : Math.min(30, 12 + d * 3 + k * 2);
-        let parts, need;
-        do { parts = Array.from({ length: d ? 3 : 2 + k % 2 }, function () { return pool[int(rng, 0, pool.length - 1)]; }); need = sumOf(parts); } while (need < lo || need > hi || new Set(parts).size < 2);
-        const all = parts.slice();
-        while (all.length < 6) { const x = pool[int(rng, 0, pool.length - 1)]; if (x !== need && all.filter(function (y) { return y === x; }).length < 2) all.push(x); }
-        out.push({ need: need, items: all.map(function (x) { const s = tens ? 0.9 + x * 0.014 : 0.9 + x * 0.028; return { label: String(x), num: x, w: s, h: s }; }) });
-      }
-      return out;
+    load: function (rng, d, k) {
+      const PLAN = [[[5, 2], [6, 2]], [[6, 2], [7, 2], [8, 2]], [[8, 2], [9, 2], [7, 3]], [[10, 2], [8, 3], [9, 3]]];
+      const tens = d > 5 && k % 4 === 2, plan = tens ? [[15, 2], [20, 2], [30, 3]] : PLAN[d] || [[int(rng, 7, 10), 2], [int(rng, 7, 10), 3], [int(rng, 8, 10), 3]];
+      return plan.map(function (p, i) {
+        const all = tens ? [[5, 10, 5, 20], [10, 10, 5, 15], [10, 15, 5, 5]][i] : pieces(rng, p[0], p[1], p[0] - 1, d ? 5 : 4);
+        return { need: p[0], count: tens ? core.subset(all, p[0]).length : p[1], pic: core.HEAVY[(k + i) % core.HEAVY.length], items: all.map(function (x) { const s = tens ? 0.9 + x * 0.014 : 0.9 + x * 0.03; return { label: String(x), num: x, w: s, h: s }; }) };
+      });
     },
-    smash: function (rng, d) {
-      const out = [], used = {};
-      while (out.length < Math.min(6, 4 + Math.floor(d / 2))) {
-        const kind = d < 1 ? 'plus' : d < 2 ? ['plus', 'minus'][out.length % 2] : ['plus', 'minus', 'gap', 'next'][out.length % 4];
-        const q = { kind: kind };
-        if (kind === 'plus') { q.a = int(rng, d ? 5 : 3, 10); q.b = int(rng, 2, 9); q.num = q.a + q.b; q.text = q.a + ' + ' + q.b; }
-        else if (kind === 'minus') { q.a = int(rng, 7, d > 3 ? 20 : 10); q.b = int(rng, 2, Math.min(9, q.a - 1)); q.num = q.a - q.b; q.text = q.a + ' − ' + q.b; }
-        else if (kind === 'gap') { q.a = int(rng, 3, 10); q.num = int(rng, 2, 9); q.text = q.a + ' + ? = ' + (q.a + q.num); }
-        else { const s = [1, 2, 5, 10][int(rng, 0, 3)], f = int(rng, 1, 5) * (s === 1 ? 7 : s); q.num = f + s * 3; q.text = f + ', ' + (f + s) + ', ' + (f + s * 2) + ', ?'; }
-        if (used[q.text] || (!d && q.num > 15)) continue;
+    smash: function (rng, d, k) {
+      const out = [], used = {}, kinds = SMASH[d < SMASH.length ? d : 4 + d % 3];
+      while (out.length < Math.min(5, 4 + Math.floor(d / 4))) {
+        const q = sumTask(rng, kinds[out.length % kinds.length], d);
+        if (used[q.text]) continue;
         used[q.text] = 1;
-        const near = shuffled([-3, -2, -1, 1, 2, 3, 10], rng).map(function (x) { return q.num + x; }).filter(function (x) { return x > 0; }).slice(0, d > 1 ? 3 : 2);
+        const near = shuffled([-3, -2, -1, 1, 2, 3], rng).map(function (x) { return q.num + x; }).filter(function (x) { return x > 0 && (x <= 10 || q.kind === 'next'); }).slice(0, d > 3 ? 3 : 2);
         q.cols = shuffled([q.num].concat(near), rng);
         q.items = [];
         out.push(q);
       }
       return out;
     },
-    word: function (rng, d, n) {
-      const len = d < 1 ? 4 : d < 2 ? 5 : [6, 5, 4][d % 3], list = core.WORDS.filter(function (w) { return w[0].length === len; }), at = d < 1 ? 0 : d;
-      return [0, 1].map(function (k) {
-        const w = list[(at + k) % list.length], extra = shuffled(core.LETTERS.filter(function (l) { return w[0].indexOf(l) < 0; }), rng).slice(0, 6 - w[0].length);
-        return { word: w[0], pic: w[1], open: d < 1 ? 1 : 0, items: w[0].split('').concat(extra).map(function (l) { return { label: l, w: 1.04, h: 1.04 }; }) };
+    word: function (rng, d, k) {
+      const words = [0, 1].map(function (i) {
+        const w = core.WORDS[(k * 2 + i) % core.WORDS.length], long = w[0].length > 4;
+        const extra = shuffled(core.LETTERS.filter(function (l) { return w[0].indexOf(l) < 0; }), rng).slice(0, long ? 0 : Math.min(6 - w[0].length, d ? 2 : 1));
+        return { word: w[0], pic: w[1], open: long ? 6 : d < 1 ? 2 - i : d < 3 ? 1 : 0, items: w[0].split('').concat(extra).map(function (l) { return { label: l, w: 1.04, h: 1.04 }; }) };
       });
+      return k ? words.concat(pattern(rng, d)) : words;
     },
     bridge: function (rng, d) {
-      const out = [];
-      for (let k = 0; k < 3; k++) {
-        const need = Math.min(10, 5 + Math.min(3, d) + k), count = need > 6 && d ? 3 : 2;
-        let parts;
-        do { parts = []; let left = need; for (let i = 0; i < count - 1; i++) { const x = int(rng, 1, Math.min(6, left - (count - 1 - i))); parts.push(x); left -= x; } parts.push(left); } while (parts.some(function (x) { return x > 6; }) || new Set(parts).size < 2);
-        const all = parts.slice();
-        while (all.length < 5) { const x = int(rng, 1, 6); if (x !== need && all.filter(function (y) { return y === x; }).length < 2) all.push(x); }
-        out.push({ need: need, items: all.map(function (x) { return { label: String(x), num: x, w: x * core.UNIT, h: 0.62 }; }) });
-      }
-      return out;
+      const plan = [[[4, 2], [5, 2], [6, 2]], [[5, 2], [7, 2], [6, 2]], [[7, 2], [8, 2], [6, 3]], [[8, 2], [7, 3], [9, 3]]][d] || [[int(rng, 7, 9), 2], [int(rng, 7, 10), 3], [int(rng, 8, 10), 3]];
+      return plan.map(function (p) {
+        const all = pieces(rng, p[0], p[1], Math.min(6, p[0] - 1), d ? 5 : 4);
+        return { need: p[0], count: p[1], items: all.map(function (x) { return { label: String(x), num: x, w: x * core.UNIT, h: 0.62 }; }) };
+      });
     },
-    sort: function (rng, d) {
-      if (d % 2) { // десятки: 27 їде туди, де двадцять-з-чимось
-        return [0, 1].map(function () {
-          const tens = shuffled([1, 2, 3, 4], rng).slice(0, 3).sort(), items = [];
-          tens.forEach(function (t) { const u = shuffled([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
-          return { tens: true, bins: tens.map(String), items: items };
-        });
+    sort: function (rng, d, k) {
+      if (d % 6 === 5) { // десятки: 27 їде туди, де двадцять-з-чимось
+        const tens = shuffled([1, 2, 3], rng), items = [];
+        tens.sort().forEach(function (t) { const u = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9], rng); for (let i = 0; i < 2; i++) items.push({ label: String(t * 10 + u[i]), num: t * 10 + u[i], bin: String(t), w: 1.05, h: 1.05 }); });
+        return [{ tens: true, bins: tens.map(String), items: items }];
       }
+      if (d % 2) return [0, 1].map(function (r) { // приклад їде до своєї відповіді
+        const bins = shuffled((d < 2 ? [3, 4, 5, 6] : [4, 5, 6, 7, 8, 9, 10]), rng).slice(0, 3).sort(function (a, b) { return a - b; }), items = [];
+        bins.forEach(function (sum) {
+          const seen = {};
+          while (Object.keys(seen).length < 2) {
+            const minus = d > 2 && r && Object.keys(seen).length === 1 && sum < 9, a = minus ? int(rng, sum + 1, 9) : int(rng, 1, sum - 1), b = Math.abs(sum - a), text = a + (minus ? '−' : '+') + b;
+            if (seen[text] || (minus && b > 5)) continue;
+            seen[text] = 1; items.push({ label: text, say: [a + (minus ? ' мінус' : ' плюс'), b + '?'], bin: String(sum), w: 1.14, h: 1.05 });
+          }
+        });
+        return { sums: true, bins: bins.map(String), items: items };
+      });
+      const early = ['К', 'Л', 'С', 'В'];
       return [0, 1].slice(0, d ? 2 : 1).map(function () {
-        const ls = shuffled(Object.keys(core.PORT), rng).slice(0, 3), items = [];
-        ls.forEach(function (l) { shuffled(core.PORT[l], rng).slice(0, 2).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
+        const ls = shuffled(d < 2 ? early : Object.keys(core.PORT), rng).slice(0, 3), items = [];
+        ls.forEach(function (l) { (d < 2 ? core.PORT[l] : shuffled(core.PORT[l], rng)).slice(0, 2).forEach(function (w) { items.push({ label: w[0], pic: w[1], bin: l, w: 1.05, h: 1.05 }); }); });
         return { bins: ls, items: items };
       });
     }
   };
 
   core.typeAt = function (n) { return core.TYPES[n % core.TYPES.length]; };
-  core.makeLevel = function (n) {
-    const rng = rngOf(n * 7 + 3), type = core.typeAt(n), d = Math.floor(n / core.TYPES.length);
-    const lv = { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], crane: core.CRANES[n % core.CRANES.length], tasks: MAKE[type](rng, d, n) };
+  // ease — на скільки кіл дати легше, якщо дитині важко.
+  core.makeLevel = function (n, ease) {
+    const rng = rngOf(n * 7 + 3), type = core.typeAt(n), k = Math.floor(n / core.TYPES.length), d = Math.max(0, k - (ease || 0));
+    const lv = { n: n, type: type, hard: d, theme: core.THEMES[n % core.THEMES.length], crane: core.CRANES[n % core.CRANES.length], scale: type === 'load' && k % 2 === 1, tasks: MAKE[type](rng, d, k) };
     lv.tasks.forEach(function (t) {
       const paint = shuffled(core.COLORS, rng);
       t.items.forEach(function (it, i) { it.color = paint[i % paint.length]; });
@@ -159,10 +194,12 @@
 
   // --- прогрес ---
   core.load = function (str) {
-    const p = { level: 0, stars: {} };
+    const p = { level: 0, ease: 0, stars: {}, gifts: {} };
     try {
       const d = JSON.parse(str) || {};
       if (typeof d.level === 'number' && d.level >= 0 && d.level < 1e6) p.level = Math.floor(d.level);
+      if (d.ease >= 1 && d.ease <= 3) p.ease = Math.floor(d.ease);
+      Object.keys(d.gifts || {}).forEach(function (k) { if (/^\d+$/.test(k) && core.GIFTS.indexOf(d.gifts[k]) >= 0) p.gifts[k] = d.gifts[k]; });
       Object.keys(d.stars || {}).forEach(function (k) { const s = d.stars[k]; if (/^\d+$/.test(k) && s >= 1 && s <= 3) p.stars[k] = Math.floor(s); });
     } catch (e) { /* зіпсоване збереження — починаємо спочатку */ }
     return p;
@@ -172,8 +209,15 @@
     const q = core.load(str);
     p.level = Math.max(p.level, q.level);
     Object.keys(q.stars).forEach(function (k) { p.stars[k] = Math.max(p.stars[k] || 0, q.stars[k]); });
+    Object.keys(q.gifts).forEach(function (k) { p.gifts[k] = p.gifts[k] || q.gifts[k]; });
     return p;
   };
+  // Важко — далі на коло легше, легко — повертаємось.
+  core.adapt = function (p, stars, helps) {
+    const k = Math.floor(p.level / core.TYPES.length);
+    p.ease = Math.max(0, Math.min(3, k, p.ease + (stars < 2 || helps > 3 ? 1 : stars > 2 && helps < 2 ? -1 : 0)));
+  };
+  core.giftsFor = function (n) { return shuffled(core.GIFTS, rngOf(n * 13 + 5)).slice(0, 3); };
 
   root.core = core;
   if (typeof module !== 'undefined' && module.exports) module.exports = core;

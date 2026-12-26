@@ -8,6 +8,7 @@ window.GAMES = [
     level: function (get) { return JSON.parse(get('rc2_progress')).level; },
     old: { path: 'v1/', pic: 'crane', level: function (get) { return JSON.parse(get('rc_progress')).level; } },
     news: [
+      { id: 'crane3-feed', pic: 'crane3-feed', text: 'Нагодуй звірят!' },
       { id: 'crane2-smash', pic: 'crane2-smash', text: 'Бум!' },
       { id: 'crane2-tower', pic: 'crane2', text: 'Збудуй!' },
       { id: 'crane2-city', pic: 'crane2-city', text: 'Нова гра!' }
