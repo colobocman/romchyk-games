@@ -157,6 +157,7 @@
 
   // Ціла картинка з фігур, низ у (0, 0).
   art.picture = function (p, t) { p.parts.forEach(function (q) { c.save(); c.translate(q[1] * 50, -q[2] * 50); art.shape(q[0], q[3] * 50, q[4] * 50, q[5]); c.restore(); }); art.face(p.face[0] * 50, -p.face[1] * 50, 8, t); };
+  art.lamp = function (x, on) { box(x - 3, -74, 6, 82, 3, '#546e7a'); dot(x, -78, 10, on ? '#fff59d' : '#cfd8dc'); if (on) { dot(x, -78, 24, 'rgba(255,241,118,.35)'); dot(x, -78, 44, 'rgba(255,241,118,.16)'); } };
   // --- моє місто: будівля за номером рівня, низ у (0, 0) ---
   art.house = function (type, n, t) {
     const rng = function (k) { return Math.abs(Math.sin(n * 12.9 + k * 78.2) * 43758.5) % 1; }, col = ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8', '#ffb74d', '#4dd0e1'][n * 3 % 7], on = function (k) { return rng(k + 50) > 0.35 ? '#fff3b0' : '#90caf9'; };
@@ -201,7 +202,7 @@
     line([at(0, -1), at(len, -1)], color, 7); line([at(0, 1), at(len, 1)], color, 7);
   }
   // Кран: k — який, x — щогла, ground — земля, jib — висота стріли, end — її кінець.
-  art.crane = function (k, x, ground, jib, end, look, t) {
+  art.crane = function (k, x, ground, jib, end, look, t, mood) {
     const y = ground;
     if (k.base === 'truck') {
       box(x - 62, y - 42, 124, 26, 7, k.cab); box(x + 26, y - 66, 40, 42, 8, k.body); box(x + 36, y - 60, 25, 19, 5, '#bde0fe');
@@ -219,8 +220,10 @@
     line([[x - 13, jib], [x, jib - 42], [x + 13, jib]], k.body, 6);
     box(x - 70, jib + 4, 38, 32, 5, '#78909c', '#546e7a', 3);
     box(x - 27, jib + 12, 58, 48, 11, k.cab, 'rgba(0,0,0,.25)', 3); box(x - 20, jib + 18, 44, 27, 7, '#bde0fe');
-    eyes(x + 2, jib + 32, 9, look);
-    c.beginPath(); c.arc(x + 2, jib + 45, 8, 0.3, 2.84); c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke();
+    if (mood > 0) { [-1, 1].forEach(function (q) { c.beginPath(); c.arc(x + 2 + q * 10, jib + 35, 7, Math.PI + 0.2, -0.2); c.strokeStyle = '#1d3557'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); }); } // радіє
+    else eyes(x + 2, jib + 32, 9, look);
+    if (mood < 0) dot(x + 2, jib + 53, 5, '#fff');
+    else { c.beginPath(); c.arc(x + 2, jib + 45, mood > 0 ? 11 : 8, 0.3, 2.84); if (mood > 0) { c.fillStyle = '#fff'; c.fill(); } else { c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke(); } }
   };
   // Візок і гак: tx — візок, (x, y) — верх вантажу.
   art.hook = function (tx, jib, x, y, wide) {

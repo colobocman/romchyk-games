@@ -8,10 +8,10 @@ window.GAMES = [
     level: function (get) { return JSON.parse(get('rc2_progress')).level; },
     old: { path: 'v1/', pic: 'crane', level: function (get) { return JSON.parse(get('rc_progress')).level; } },
     news: [
+      { id: 'crane4-city', pic: 'crane4-city', text: 'Салют на фініші!' },
+      { id: 'crane4-rocket', pic: 'crane4-rocket', text: 'Збудуй!' },
       { id: 'crane3-feed', pic: 'crane3-feed', text: 'Нагодуй звірят!' },
-      { id: 'crane2-smash', pic: 'crane2-smash', text: 'Бум!' },
-      { id: 'crane2-tower', pic: 'crane2', text: 'Збудуй!' },
-      { id: 'crane2-city', pic: 'crane2-city', text: 'Нова гра!' }
+      { id: 'crane2-smash', pic: 'crane2-smash', text: 'Бум!' }
     ] },
   { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train3-way',
     level: function (get) { return JSON.parse(get('rt2_progress')).level; },

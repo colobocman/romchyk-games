@@ -47,6 +47,8 @@
     { name: 'КІТ', move: 'hop', face: [0, 2.5], parts: [[R, 1.05, 1.35, 0.35, 1.5, '#ef6c00'], [V, -0.5, 3.3, 0.65, 0.75, '#ef6c00'], [V, 0.5, 3.3, 0.65, 0.75, '#ef6c00'], [O, 0, 0.95, 1.9, 1.9, '#ffa726'], [O, 0, 2.5, 1.5, 1.5, '#ffb74d']] },
     { name: 'ДЕРЕВО', move: 'hop', face: [0, 1.75], parts: [[R, 0, 0.5, 0.7, 1, '#8d6e63'], [V, 0, 1.65, 3, 1.4, '#2e7d32'], [V, 0, 2.6, 2.3, 1.2, '#43a047'], [V, 0, 3.4, 1.6, 1, '#66bb6a'], [O, 0, 4.1, 0.6, 0.6, '#ffd600']] }
   ];
+  core.LANDMARKS = ['🎡', '🏰', '🗽', '🎢', '🗼', '🏟️', '🎪', '🌋', '🕌', '⛩️']; // велика пам'ятка за кожен добудований район
+  core.GUESTS = ['🦋', '🐦', '🛸', '🦜', '🚁', '🐝', '🦄', '🛩️', '🦉', '🐉', '🐞', '🦅']; // хто пролітає над будовою
   core.LETTERS = 'ОАМТНРСІКЛПЕВИДУ'.split('');
   core.UNIT = 0.66; // метрів в одній поділці балки
 
@@ -221,11 +223,13 @@
 
   // --- прогрес ---
   core.load = function (str) {
-    const p = { level: 0, ease: 0, stars: {}, gifts: {} };
+    const p = { level: 0, ease: 0, stars: {}, gifts: {}, guests: [], night: false };
     try {
       const d = JSON.parse(str) || {};
       if (typeof d.level === 'number' && d.level >= 0 && d.level < 1e6) p.level = Math.floor(d.level);
       if (d.ease >= 1 && d.ease <= 3) p.ease = Math.floor(d.ease);
+      if (Array.isArray(d.guests)) p.guests = core.GUESTS.filter(function (g) { return d.guests.indexOf(g) >= 0; });
+      p.night = d.night === true;
       Object.keys(d.gifts || {}).forEach(function (k) { if (/^\d+$/.test(k) && core.GIFTS.indexOf(d.gifts[k]) >= 0) p.gifts[k] = d.gifts[k]; });
       Object.keys(d.stars || {}).forEach(function (k) { const s = d.stars[k]; if (/^\d+$/.test(k) && s >= 1 && s <= 3) p.stars[k] = Math.floor(s); });
     } catch (e) { /* зіпсоване збереження — починаємо спочатку */ }
@@ -236,6 +240,7 @@
     const q = core.load(str);
     p.level = Math.max(p.level, q.level);
     Object.keys(q.stars).forEach(function (k) { p.stars[k] = Math.max(p.stars[k] || 0, q.stars[k]); });
+    p.guests = core.GUESTS.filter(function (g) { return p.guests.indexOf(g) >= 0 || q.guests.indexOf(g) >= 0; });
     Object.keys(q.gifts).forEach(function (k) { p.gifts[k] = p.gifts[k] || q.gifts[k]; });
     return p;
   };

@@ -74,6 +74,7 @@ for (let n = 0; n < 48; n++) { const r = play(n, 0, true); check('сторч р�
 for (let n = 0; n < 24; n++) { const r = play(n, 40); check('навмання рівень ' + n + ' не ламається', !r.lost && r.s.done && r.s.stars() >= 1); }
 { // вагонам, вагам і складності
   const p = core.load('{"level":14,"ease":0}'); core.adapt(p, 1, 0); check('важко — легше', p.ease === 1); core.adapt(p, 3, 0); check('легко — назад', p.ease === 0);
+  check('гості й ніч зберігаються', (() => { const q = core.load('{"guests":["🦋","x"],"night":true}'); return q.guests.join() === '🦋' && q.night && core.merge(q, '{"guests":["🐦"]}').guests.length === 2; })());
   check('прикраси: три різні', new Set(core.giftsFor(7)).size === 3);
   check('прикраси зберігаються', core.load(JSON.stringify({ level: 2, gifts: { 1: core.GIFTS[0], 5: '<b>' } })).gifts[1] === core.GIFTS[0] && !core.load('{"gifts":{"5":"<b>"}}').gifts[5]);
 }
