@@ -13,12 +13,13 @@ window.GAMES = [
       { id: 'crane2-tower', pic: 'crane2', text: 'Збудуй!' },
       { id: 'crane2-city', pic: 'crane2-city', text: 'Нова гра!' }
     ] },
-  { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train2-switch',
+  { id: 'romchyk-train', name: 'Веселий потяг!', color: '#8e24aa', pic: 'train3-way',
     level: function (get) { return JSON.parse(get('rt2_progress')).level; },
     old: { path: 'v1/', pic: 'train', level: function (get) { return JSON.parse(get('rt_progress')).level; } },
     news: [
-      { id: 'train2-switch', pic: 'train2-switch', text: 'Перемкни стрілку!' },
-      { id: 'train2-pack', pic: 'train2-pack', text: 'Порахуй і вези на цю станцію!' },
+      { id: 'train3-count', pic: 'train3-count', text: 'Порахуй і вези на цю станцію!' },
+      { id: 'train3-word', pic: 'train3-word', text: 'Склади слово!' },
+      { id: 'train3-way', pic: 'train3-way', text: 'Перемкни стрілку!' },
       { id: 'train-new', pic: 'train', text: 'Нова гра!' },
       { id: 'train-build', pic: 'train-build', text: 'Збери потяг і перемкни стрілки!' },
       { id: 'train-cargo', pic: 'train-cargo', text: 'Довези вантаж до станції!' }
