@@ -23,10 +23,11 @@ for (let n = 0; n < 20; n++) check('наступна машина інша', cor
 let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 function play(q, m, mad) {
   const s = sim.create(q, m); if (q.type === 'find') s.startFind([1.6, m.w / 2, m.w - 1.6].map((x, i) => ({ x, y: m.sky + 1.4 + i * 0.3 }))); let t = 0, path = null, i = 0, cur = null;
+  // Стеля для кульок −2.5; повертаючись додому дугою, кулька здіймається ще на 1.2.
   while (!s.done && t < 130) {
     if (s.finds && s.found === s.finds.length) { s.done = true; break; }
     s.step(1 / 60); t += 1 / 60;
-    if (s.balls.some((b) => !isFinite(b.x + b.y) || b.y > m.h + 2 || b.y < -3 || b.x < -1 || b.x > m.w + 1)) return { s, t, lost: true };
+    if (s.balls.some((b) => !isFinite(b.x + b.y) || b.y > m.h + 2 || b.y < (b.mode === 'fly' ? -4 : -3) || b.x < -1 || b.x > m.w + 1)) return { s, t, lost: true };
     if (path && (s.phase === 'play' || s.phase === 'find')) {
       const p = path[i], dx = p[0] - cur[0], dy = p[1] - cur[1], l = Math.hypot(dx, dy), n = l < 0.13 ? p : [cur[0] + dx / l * 0.13, cur[1] + dy / l * 0.13];
       s.dig(cur[0], cur[1], n[0], n[1]); cur = n; if (l < 0.13 && ++i >= path.length) path = null;
