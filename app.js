@@ -64,9 +64,9 @@
   function render() {
     const box = $('games');
     box.textContent = '';
-    let total = 0;
+    let total = 0, red = 2; // червоний подарунок — щонайбільше на двох картках, інакше він нічого не виділяє
     GAMES.forEach(function (g, i) {
-      const card = make('div', 'game', null, box), n = fresh(g).length, stars = done(g), won = AWARDS.won(g.id, stars);
+      const card = make('div', 'game', null, box), n = fresh(g).length && red-- > 0 ? 1 : 0, stars = done(g), won = AWARDS.won(g.id, stars);
       total += won.length;
       card.setAttribute('role', 'button');
       card.tabIndex = 0;
@@ -80,8 +80,8 @@
       if (won.length) make('span', 'badge', won[won.length - 1], card); // остання нагорода з цієї гри
       const b = make('button', 'gift' + (n ? ' new' : ''), '🎁', card); // червоний — є новинки, білий показує їх ще раз
       b.setAttribute('aria-label', 'Новинки');
-      b.addEventListener('click', function (e) { e.stopPropagation(); wake(); open(g, n ? fresh(g) : g.news); });
-      const pick = function () { wake(); if (fresh(g).length) open(g, fresh(g)); else launch(g); };
+      b.addEventListener('click', function (e) { e.stopPropagation(); wake(); open(g, fresh(g).length ? fresh(g) : g.news); });
+      const pick = function () { wake(); if (n) open(g, fresh(g)); else launch(g); };
       card.addEventListener('click', pick);
       card.addEventListener('keydown', function (e) { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); } });
     });

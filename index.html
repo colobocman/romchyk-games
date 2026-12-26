@@ -37,9 +37,9 @@
     .game .name { flex: none; text-align: center; font-weight: 900; font-size: calc(var(--w, 170px) * .082); line-height: 1; padding: .42em 4px .3em; white-space: nowrap; }
     .shot { position: relative; flex: 1; min-height: 0; display: flex; }
     .level { position: absolute; left: 7px; bottom: 7px; background: rgba(20,30,45,.78); color: #fff; border-radius: 16px; padding: 3px 11px 3px 7px; font-size: clamp(16px, calc(var(--w, 170px) * .095), 28px); font-weight: 900; line-height: 1.25; }
-    .badge { position: absolute; left: -5px; top: -7px; width: calc(var(--w, 170px) * .25); max-width: 66px; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 3px solid #ffc928; display: flex; align-items: center; justify-content: center; font-size: clamp(22px, calc(var(--w, 170px) * .135), 36px); box-shadow: 0 3px 6px rgba(0,0,0,.25); }
-    .gift { position: absolute; right: -5px; top: -7px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 25px; line-height: 1; padding: 0; box-shadow: 0 3px 6px rgba(0,0,0,.25); }
-    .gift.new { background: #ff1744; border: 3px solid #fff; animation: pulse 1.1s ease-in-out infinite; }
+    .badge { position: absolute; left: -5px; top: -7px; width: calc(var(--w, 170px) * .2); max-width: 54px; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 3px solid #ffc928; display: flex; align-items: center; justify-content: center; font-size: clamp(17px, calc(var(--w, 170px) * .105), 29px); box-shadow: 0 3px 6px rgba(0,0,0,.25); }
+    .gift { position: absolute; right: -5px; top: -7px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 18px; line-height: 1; padding: 0; box-shadow: 0 3px 6px rgba(0,0,0,.25); }
+    .gift.new { width: 46px; height: 46px; font-size: 24px; background: #ff1744; border: 3px solid #fff; animation: pulse 1.1s ease-in-out infinite; }
     .gift::before { content: ''; position: absolute; inset: -8px; }
     #hand { position: absolute; right: 12%; bottom: -14px; z-index: 2; font-size: calc(var(--w, 170px) * .34); line-height: 1; pointer-events: none; animation: tap 1s ease-in-out infinite; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
     @keyframes tap { 50% { transform: translate(-6px, -16px) rotate(-8deg); } }
